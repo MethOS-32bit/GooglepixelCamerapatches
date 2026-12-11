@@ -1,10 +1,10 @@
 package app.methos.pixelcamera.storage
 
 import app.methos.pixelcamera.shared.Constants.COMPATIBILITY_PIXEL_CAMERA
+import app.methos.pixelcamera.shared.addGeneralSettingsRow
 import app.methos.pixelcamera.shared.sharedExtensionPatch
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.resourcePatch
-import org.w3c.dom.Document
 import org.w3c.dom.Element
 
 /*
@@ -68,50 +68,12 @@ val saveToFolderPatch = resourcePatch(
             )
         }
 
-        var rowsAdded = 0
-        listOf(
-            "res/xml/camera_gm3_preferences.xml" to "androidx.preference.Preference",
-            "res/xml/camera_preferences.xml" to "Preference",
-        ).forEach { (path, rowTag) ->
-            if (!get(path, false).exists()) return@forEach
-            document(path).use { preferences ->
-                if (addSettingsRow(preferences, rowTag)) rowsAdded++
-            }
+        addGeneralSettingsRow(PREFERENCE_KEY, tag = { it.preference }) { document ->
+            setAttribute("android:title", ROW_TITLE)
+            setAttribute("android:summary", ROW_SUMMARY)
+            appendChild(document.createElement("intent").apply {
+                setAttribute("android:action", SETTINGS_ACTION)
+            })
         }
-        if (rowsAdded == 0) throw PatchException("Could not find the General settings category")
     }
-}
-
-/** Adds the row to the General category, after the Storage row when there is one. */
-private fun addSettingsRow(preferences: Document, rowTag: String): Boolean {
-    val elements = preferences.getElementsByTagName("*")
-    val all = (0 until elements.length).map { elements.item(it) as Element }
-    if (all.any { it.getAttribute("android:key") == PREFERENCE_KEY }) return true
-
-    val general = all.firstOrNull { it.getAttribute("android:key") == "pref_category_general" } ?: return false
-    val row = preferences.createElement(rowTag).apply {
-        setAttribute("android:key", PREFERENCE_KEY)
-        setAttribute("android:title", ROW_TITLE)
-        setAttribute("android:summary", ROW_SUMMARY)
-        appendChild(preferences.createElement("intent").apply {
-            setAttribute("android:action", SETTINGS_ACTION)
-        })
-    }
-
-    val storage = all.firstOrNull { it.getAttribute("android:key") == "pref_category_storage" && it.parentNode == general }
-    // Rows here have explicit orders, so the order decides the position: take the one after Storage
-    // and move the later rows down by one.
-    storage?.getAttribute("android:order")?.toIntOrNull()?.let { storageOrder ->
-        (0 until general.childNodes.length)
-            .mapNotNull { general.childNodes.item(it) as? Element }
-            .forEach { sibling ->
-                val order = sibling.getAttribute("android:order").toIntOrNull() ?: return@forEach
-                if (order > storageOrder) sibling.setAttribute("android:order", (order + 1).toString())
-            }
-        row.setAttribute("android:order", (storageOrder + 1).toString())
-    }
-
-    val after = storage?.nextSibling
-    if (after != null) general.insertBefore(row, after) else general.appendChild(row)
-    return true
 }
