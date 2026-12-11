@@ -172,10 +172,14 @@ private fun BytecodePatchContext.implementQuickAccessHost(controller: QuickAcces
             check-cast v2, ${controller.entryType}
             invoke-virtual {v2}, ${controller.entryKeyMethod}
             move-result-object v0
-            if-eqz v0, :no_key
+            if-nez v0, :has_key
+            # Return a null constant: the null-checked register is still typed as the enum,
+            # and ART rejects returning it from a String method.
+            const/4 v0, 0x0
+            return-object v0
+            :has_key
             invoke-virtual {v0}, Ljava/lang/Enum;->name()Ljava/lang/String;
             move-result-object v0
-            :no_key
             return-object v0
         """,
     )
@@ -246,8 +250,12 @@ private fun BytecodePatchContext.hookPanelLifecycle(controller: QuickAccessContr
             if (i >= 0) method to i else null
         } ?: throw PatchException("Could not find where the Quick access panel is shown")
         val thisRegister = (show.instructions[index] as FiveRegisterInstruction).registerC
+        // Insert ahead of a new-instance that the call's result feeds, so no uninitialized
+        // object is live across the added call.
+        val insertAt = (index - 1 downTo maxOf(0, index - 4))
+            .firstOrNull { show.instructions[it].opcode == Opcode.NEW_INSTANCE } ?: index
         show.addInstructions(
-            index,
+            insertAt,
             invoke("invoke-static", listOf(thisRegister), "$PRESETS->onPanelBuilding(Ljava/lang/Object;)V"),
         )
     }
