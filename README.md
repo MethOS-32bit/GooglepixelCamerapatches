@@ -73,6 +73,35 @@ The buttons, icons and storage are in the extension (`extension/src`). It is pla
 against small Android API stubs (`extension/stubs`) and dexed with D8 during the build, so no
 Android SDK is needed.
 
+### 1x focal length cycling
+
+Tapping the 1× zoom button again while on the main camera steps through three framings:
+
+| Tap | Zoom | Framing |
+|---|---|---|
+| from another lens (0.5×, 2×, 5×, …) | 1.0× | 24 mm |
+| 1× again | 1.2× | 28 mm |
+| 1× again | 1.5× | 35 mm |
+| 1× again | 1.0× | 24 mm |
+
+It is on whenever the patch is applied; there is no settings switch. To turn it off, patch again
+without it.
+
+It replaces the "1x Focal Length Cycling" setting of the
+[Akshayykadam/Pixel-Camera](https://github.com/Akshayykadam/Pixel-Camera) bundle, which is part of
+that bundle's "10x Viewfinder Quick Zoom" patch. This patch does not read that setting, and still
+works when both are applied.
+
+#### How it works
+
+When a zoom button is tapped, the viewfinder's zoom controller compares the button's zoom value
+with the current zoom and, if they differ, animates to it with the method that logs `zoomTo`. The
+patch finds that comparison by its shape (a zoom stop read from a `List`, `(Float, float) → boolean`,
+then the `zoomTo` animation) and passes the tapped value through a small added method first.
+
+That method changes only taps on the 1× button. The comparison is replaced in place, so branches
+that jump straight to it still run the new code.
+
 ## Building
 
 Requires JDK 17+. No Android SDK is needed.
