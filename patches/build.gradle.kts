@@ -78,7 +78,7 @@ val dexExtension = tasks.register("dexExtension") {
                 .setOutput(dexDir.toPath(), OutputMode.DexIndexed)
                 .build()
         )
-        val target = generatedExtensionResources.get().file("extensions/quickaccess.mpe").asFile
+        val target = generatedExtensionResources.get().file("extensions/pixelcamera.mpe").asFile
         target.parentFile.mkdirs()
         dexDir.resolve("classes.dex").copyTo(target, overwrite = true)
     }

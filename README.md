@@ -69,7 +69,7 @@ This works with two or three controls per side, and it works without the
 | Panel hide | Tells the extension when the panel hides, so the buttons hide too. |
 | Settings screen | Adds a switch row using the app's own switch composable, backed by a Compose `MutableState` so it updates when tapped. |
 
-The buttons, icons and storage are in the extension (`extension/src`). It is plain Java compiled
+The buttons, icons and storage are in the extension (`extension/src`, shared by all patches). It is plain Java compiled
 against small Android API stubs (`extension/stubs`) and dexed with D8 during the build, so no
 Android SDK is needed.
 
@@ -101,6 +101,35 @@ then the `zoomTo` animation) and passes the tapped value through a small added m
 
 That method changes only taps on the 1× button. The comparison is replaced in place, so branches
 that jump straight to it still run the new code.
+
+### Save photos to a folder
+
+Adds **Save photos to a folder** to Settings > General, right after Storage. It opens a small
+screen with:
+
+| Control | What it does |
+|---|---|
+| Move new photos to the folder | When on, every new photo is moved to the chosen folder and removed from the phone. |
+| Choose folder | Opens the system folder picker. Pick a folder on a USB drive, SD card or cloud storage. Make or pick a folder inside the drive; Android doesn't allow choosing the top level of a drive. |
+
+Turning the switch on without a folder opens the picker first.
+
+How it works:
+
+- Pixel Camera still writes each photo to the phone first.
+- The extension watches the photo library while the camera runs. When a new photo from the camera
+  is finished and hasn't changed for 4 seconds, it is copied to the folder. The copy's size is
+  checked, then the phone copy is deleted.
+- Only photos taken after the switch was turned on are moved. Videos are not moved.
+- If the folder can't be reached (for example, the USB drive is unplugged), photos stay on the phone,
+  and a message says so once. They are moved the next time the camera is open and the folder is
+  available.
+- After a photo is moved, the camera's thumbnail can't open it any more. Open it from the folder
+  instead.
+
+No app code is changed. The patch adds the settings row to `camera_gm3_preferences.xml` and
+`camera_preferences.xml`. It also adds the settings screen and a startup content provider to the
+manifest; the provider serves no data and only starts the watcher when the camera starts.
 
 ## Building
 

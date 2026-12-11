@@ -23,6 +23,8 @@ public class View {
     public boolean performHapticFeedback(int feedbackConstant) { throw new RuntimeException(); }
     public void requestLayout() { throw new RuntimeException(); }
     public boolean post(Runnable action) { throw new RuntimeException(); }
+    public void setPadding(int left, int top, int right, int bottom) { throw new RuntimeException(); }
+    public void setEnabled(boolean enabled) { throw new RuntimeException(); }
     public void bringToFront() { throw new RuntimeException(); }
     public interface OnClickListener { void onClick(View v); }
     public interface OnLayoutChangeListener {

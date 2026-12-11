@@ -1,0 +1,11 @@
+package android.content;
+public class Intent {
+    public static final String ACTION_OPEN_DOCUMENT_TREE = "android.intent.action.OPEN_DOCUMENT_TREE";
+    public static final int FLAG_GRANT_READ_URI_PERMISSION = 0x00000001;
+    public static final int FLAG_GRANT_WRITE_URI_PERMISSION = 0x00000002;
+    public static final int FLAG_GRANT_PERSISTABLE_URI_PERMISSION = 0x00000040;
+    public static final int FLAG_GRANT_PREFIX_URI_PERMISSION = 0x00000080;
+    public Intent(String action) { throw new RuntimeException(); }
+    public Intent addFlags(int flags) { throw new RuntimeException(); }
+    public android.net.Uri getData() { throw new RuntimeException(); }
+}

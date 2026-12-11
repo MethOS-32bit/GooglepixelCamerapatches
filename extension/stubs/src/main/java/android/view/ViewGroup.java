@@ -2,6 +2,7 @@ package android.view;
 import android.content.Context;
 public abstract class ViewGroup extends View implements ViewParent {
     public ViewGroup(Context context) { super(context); }
+    public void addView(View child) { throw new RuntimeException(); }
     public void addView(View child, LayoutParams params) { throw new RuntimeException(); }
     public static class LayoutParams {
         public int width;

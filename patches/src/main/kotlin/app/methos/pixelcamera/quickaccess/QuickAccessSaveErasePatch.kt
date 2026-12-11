@@ -1,6 +1,7 @@
 package app.methos.pixelcamera.quickaccess
 
 import app.methos.pixelcamera.shared.Constants.COMPATIBILITY_PIXEL_CAMERA
+import app.methos.pixelcamera.shared.sharedExtensionPatch
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.BytecodePatchContext
@@ -52,7 +53,7 @@ val quickAccessSaveErasePatch = bytecodePatch(
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_PIXEL_CAMERA)
-    extendWith("extensions/quickaccess.mpe")
+    dependsOn(sharedExtensionPatch)
 
     execute {
         val controller = findQuickAccessController()

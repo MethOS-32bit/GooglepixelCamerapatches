@@ -1,0 +1,23 @@
+package android.app;
+import android.content.ContentResolver;
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.os.Bundle;
+import android.view.View;
+public class Activity extends Context {
+    public static final int RESULT_OK = -1;
+    public Activity() {}
+    protected void onCreate(Bundle savedInstanceState) { throw new RuntimeException(); }
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) { throw new RuntimeException(); }
+    public void setContentView(View view) { throw new RuntimeException(); }
+    public void setTheme(int resid) { throw new RuntimeException(); }
+    public void setTitle(CharSequence title) { throw new RuntimeException(); }
+    public void startActivityForResult(Intent intent, int requestCode) { throw new RuntimeException(); }
+    public void finish() { throw new RuntimeException(); }
+    public SharedPreferences getSharedPreferences(String name, int mode) { throw new RuntimeException(); }
+    public android.content.res.Resources getResources() { throw new RuntimeException(); }
+    public ContentResolver getContentResolver() { throw new RuntimeException(); }
+    public String getPackageName() { throw new RuntimeException(); }
+    public Context getApplicationContext() { throw new RuntimeException(); }
+}
