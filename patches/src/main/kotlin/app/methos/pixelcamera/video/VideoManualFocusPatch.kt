@@ -155,12 +155,15 @@ val videoManualFocusPatch = bytecodePatch(
         val modeSetter = switcher.methods.firstOrNull { method ->
             if (method.returnType != "V" || method.parameterTypes.size != 1) return@firstOrNull false
             val modeType = method.parameterTypes[0].toString()
-            val first = method.instructionList()?.take(3) ?: return@firstOrNull false
+            val code = method.instructionList() ?: return@firstOrNull false
             // this.previous = this.current; this.current = mode; ...
-            first.size == 3 &&
-                first[0].opcode == Opcode.IGET_OBJECT && first[0].fieldType() == modeType &&
-                first[1].opcode == Opcode.IPUT_OBJECT && first[1].fieldType() == modeType &&
-                first[2].opcode == Opcode.IPUT_OBJECT && first[2].fieldType() == modeType
+            // Other patches (Camera Looks Backport) put their own calls in front, so look anywhere.
+            code.indices.any { i ->
+                i + 2 < code.size &&
+                    code[i].opcode == Opcode.IGET_OBJECT && code[i].fieldType() == modeType &&
+                    code[i + 1].opcode == Opcode.IPUT_OBJECT && code[i + 1].fieldType() == modeType &&
+                    code[i + 2].opcode == Opcode.IPUT_OBJECT && code[i + 2].fieldType() == modeType
+            }
         } ?: throw PatchException("Could not find the method that stores the current mode")
 
         mutableClassDefBy(switcher.type).methods
