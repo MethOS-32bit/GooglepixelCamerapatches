@@ -1,0 +1,9 @@
+package android.graphics;
+public class Canvas {
+    public void drawCircle(float cx, float cy, float radius, Paint paint) { throw new RuntimeException(); }
+    public void drawPath(Path path, Paint paint) { throw new RuntimeException(); }
+    public int save() { throw new RuntimeException(); }
+    public void restore() { throw new RuntimeException(); }
+    public void translate(float dx, float dy) { throw new RuntimeException(); }
+    public void scale(float sx, float sy) { throw new RuntimeException(); }
+}

@@ -40,9 +40,42 @@ controls per side fit at the standard display size.
 
 New slots start empty, so your current assignments stay as they are.
 
+### Quick access save and erase buttons
+
+Adds a **Save and erase buttons** switch to **Settings → Quick access controls**, right under the
+main switch. It is on by default. When it is on and the Quick access panel is open:
+
+- An **erase** (trash can) button sits at the bottom-left of the panel.
+- A **save** (floppy disk) button sits at the bottom-right.
+
+| Button | What it does |
+|---|---|
+| Save | Stores the current position of every control on the panel. This replaces any earlier save. |
+| Erase | Deletes the saved positions. It does not move the controls. |
+
+Saved positions are applied the **first time the panel opens after the camera starts**. The
+sliders show the restored positions. After that, your changes in the session are left alone
+until you save again. A short message confirms each save or erase.
+
+This works with two or three controls per side, and it works without the
+*Three quick access controls per side* patch.
+
+#### How it works
+
+| Part | Change |
+|---|---|
+| Quick access controller | Implements `QuickAccessHost` from the extension, to read and set slider positions (as a finished drag). |
+| Panel build | Tells the extension when the panel is built and when each control is bound to it, before its slider reads the position. |
+| Panel hide | Tells the extension when the panel hides, so the buttons hide too. |
+| Settings screen | Adds a switch row using the app's own switch composable, backed by a Compose `MutableState` so it updates when tapped. |
+
+The buttons, icons and storage are in the extension (`extension/src`). It is plain Java compiled
+against small Android API stubs (`extension/stubs`) and dexed with D8 during the build, so no
+Android SDK is needed.
+
 ## Building
 
-Requires JDK 17+.
+Requires JDK 17+. No Android SDK is needed.
 
 ```sh
 ./gradlew :patches:build

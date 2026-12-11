@@ -42,6 +42,50 @@ animalsniffer {
     sourceSets = emptyList()
 }
 
+// The extension is plain Java compiled against minimal Android API stubs (extension/stubs) and
+// dexed with D8, so building it does not need an Android SDK. Morphe loads it with extendWith().
+val extensionDir = rootProject.layout.projectDirectory.dir("extension")
+val generatedExtensionResources = layout.buildDirectory.dir("generated/extensionResources")
+
+val compileExtensionStubs = tasks.register<JavaCompile>("compileExtensionStubs") {
+    source = fileTree(extensionDir.dir("stubs/src/main/java"))
+    classpath = files()
+    destinationDirectory.set(layout.buildDirectory.dir("extension/stubs"))
+    options.release.set(11)
+}
+
+val compileExtension = tasks.register<JavaCompile>("compileExtension") {
+    source = fileTree(extensionDir.dir("src/main/java"))
+    classpath = files(compileExtensionStubs.flatMap { it.destinationDirectory })
+    destinationDirectory.set(layout.buildDirectory.dir("extension/classes"))
+    options.release.set(11)
+}
+
+val dexExtension = tasks.register("dexExtension") {
+    val classesDir = compileExtension.flatMap { it.destinationDirectory }
+    inputs.dir(classesDir)
+    outputs.dir(generatedExtensionResources)
+
+    doLast {
+        val dexDir = temporaryDir.apply { deleteRecursively(); mkdirs() }
+        val classFiles = classesDir.get().asFile.walk().filter { it.extension == "class" }.map { it.toPath() }.toList()
+        D8.run(
+            D8Command.builder()
+                .addProgramFiles(classFiles)
+                .setMode(CompilationMode.RELEASE)
+                .setMinApiLevel(26)
+                .setDisableDesugaring(true)
+                .setOutput(dexDir.toPath(), OutputMode.DexIndexed)
+                .build()
+        )
+        val target = generatedExtensionResources.get().file("extensions/quickaccess.mpe").asFile
+        target.parentFile.mkdirs()
+        dexDir.resolve("classes.dex").copyTo(target, overwrite = true)
+    }
+}
+
+sourceSets["main"].resources.srcDir(dexExtension)
+
 tasks {
     val patchesFile = jar.flatMap { it.archiveFile }
 

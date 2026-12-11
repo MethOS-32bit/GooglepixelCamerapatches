@@ -1,0 +1,32 @@
+package android.view;
+import android.content.Context;
+public class View {
+    public static final int VISIBLE = 0;
+    public static final int GONE = 8;
+    public View(Context context) { throw new RuntimeException(); }
+    public Context getContext() { throw new RuntimeException(); }
+    public View getRootView() { throw new RuntimeException(); }
+    public View findViewById(int id) { throw new RuntimeException(); }
+    public ViewParent getParent() { throw new RuntimeException(); }
+    public void setVisibility(int visibility) { throw new RuntimeException(); }
+    public void setLayoutParams(ViewGroup.LayoutParams params) { throw new RuntimeException(); }
+    public ViewGroup.LayoutParams getLayoutParams() { throw new RuntimeException(); }
+    public void getLocationInWindow(int[] location) { throw new RuntimeException(); }
+    public int getWidth() { throw new RuntimeException(); }
+    public int getHeight() { throw new RuntimeException(); }
+    public boolean isAttachedToWindow() { throw new RuntimeException(); }
+    public void setOnClickListener(OnClickListener l) { throw new RuntimeException(); }
+    public void addOnLayoutChangeListener(OnLayoutChangeListener l) { throw new RuntimeException(); }
+    public void setBackground(android.graphics.drawable.Drawable background) { throw new RuntimeException(); }
+    public void setContentDescription(CharSequence description) { throw new RuntimeException(); }
+    public void setElevation(float elevation) { throw new RuntimeException(); }
+    public boolean performHapticFeedback(int feedbackConstant) { throw new RuntimeException(); }
+    public void requestLayout() { throw new RuntimeException(); }
+    public boolean post(Runnable action) { throw new RuntimeException(); }
+    public void bringToFront() { throw new RuntimeException(); }
+    public interface OnClickListener { void onClick(View v); }
+    public interface OnLayoutChangeListener {
+        void onLayoutChange(View v, int left, int top, int right, int bottom,
+                            int oldLeft, int oldTop, int oldRight, int oldBottom);
+    }
+}
