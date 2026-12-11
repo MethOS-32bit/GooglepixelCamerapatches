@@ -2,7 +2,14 @@ package android.view;
 import android.content.Context;
 public class View {
     public static final int VISIBLE = 0;
+    public static final int INVISIBLE = 4;
     public static final int GONE = 8;
+    public int getVisibility() { throw new RuntimeException(); }
+    public int getId() { throw new RuntimeException(); }
+    public ViewTreeObserver getViewTreeObserver() { throw new RuntimeException(); }
+    protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) { throw new RuntimeException(); }
+    protected final void setMeasuredDimension(int measuredWidth, int measuredHeight) { throw new RuntimeException(); }
+    public static int resolveSize(int size, int measureSpec) { throw new RuntimeException(); }
     public View(Context context) { throw new RuntimeException(); }
     public Context getContext() { throw new RuntimeException(); }
     public View getRootView() { throw new RuntimeException(); }

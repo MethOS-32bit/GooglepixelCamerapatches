@@ -8,6 +8,7 @@ import android.hardware.camera2.CaptureRequest;
 import android.os.Handler;
 import android.util.Log;
 
+import app.methos.pixelcamera.extension.focuspresets.FocusPresets;
 import app.methos.pixelcamera.extension.focusreadout.FocusReadout;
 import app.methos.pixelcamera.extension.videofocus.VideoFocus;
 
@@ -34,6 +35,7 @@ public final class CameraRequests {
 
     private static Context context;
     private static volatile boolean videoMode;
+    private static volatile String modeName = "";
 
     private static final Map<CaptureRequest.Builder, String> builderCameras =
             Collections.synchronizedMap(new WeakHashMap<CaptureRequest.Builder, String>());
@@ -48,7 +50,9 @@ public final class CameraRequests {
         Context app = ctx.getApplicationContext();
         context = app != null ? app : ctx;
         Activities.start(context);
+        if (ManualFocus.used()) ManualFocus.start();
         if (VideoFocus.enabled()) VideoFocus.start();
+        if (FocusPresets.enabled()) FocusPresets.start();
         if (FocusReadout.enabled()) FocusReadout.start();
     }
 
@@ -58,6 +62,11 @@ public final class CameraRequests {
 
     public static boolean isVideoMode() {
         return videoMode;
+    }
+
+    /** The current mode's enum constant name, such as "PHOTO" or "NIGHT_SIGHT". */
+    public static String modeName() {
+        return modeName;
     }
 
     // region Hooks
@@ -75,11 +84,11 @@ public final class CameraRequests {
 
     /** Replaces {@code builder.build()}. */
     public static CaptureRequest build(CaptureRequest.Builder builder) {
-        if (VideoFocus.enabled()) {
+        if (ManualFocus.used()) {
             try {
-                VideoFocus.apply(builder);
+                ManualFocus.apply(builder);
             } catch (Throwable t) {
-                Log.w(TAG, "video focus", t);
+                Log.w(TAG, "manual focus", t);
             }
         }
         CaptureRequest request = builder.build();
@@ -92,8 +101,8 @@ public final class CameraRequests {
                                           CameraCaptureSession.CaptureCallback callback, Handler handler)
             throws CameraAccessException {
         repeatingRequestSet(request);
-        if (VideoFocus.enabled()) {
-            return VideoFocus.setRepeatingRequest(session, request, requestBuilders.get(request), callback, handler);
+        if (ManualFocus.used()) {
+            return ManualFocus.setRepeatingRequest(session, request, requestBuilders.get(request), callback, handler);
         }
         return session.setRepeatingRequest(request, callback, handler);
     }
@@ -101,8 +110,9 @@ public final class CameraRequests {
     /** Called by the mode switcher with the mode it switches to. */
     public static void onModeChanged(Object mode) {
         boolean video = false;
+        String name = mode instanceof Enum ? ((Enum<?>) mode).name() : "";
+        modeName = name;
         if (mode instanceof Enum) {
-            String name = ((Enum<?>) mode).name();
             for (String videoName : VIDEO_MODES) {
                 if (videoName.equals(name)) {
                     video = true;
@@ -114,6 +124,7 @@ public final class CameraRequests {
         videoMode = video;
         if (changed) Log.i(TAG, "mode " + mode + (video ? " (video)" : ""));
         if (VideoFocus.enabled()) VideoFocus.onModeChanged(video, changed);
+        if (FocusPresets.enabled()) FocusPresets.onModeChanged();
     }
 
     // endregion

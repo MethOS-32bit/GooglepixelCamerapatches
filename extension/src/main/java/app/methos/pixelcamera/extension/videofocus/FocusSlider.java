@@ -14,6 +14,7 @@ import android.view.ViewGroup;
 import android.widget.FrameLayout;
 
 import app.methos.pixelcamera.extension.camera.Activities;
+import app.methos.pixelcamera.extension.camera.CameraRequests;
 
 import java.lang.ref.WeakReference;
 
@@ -81,7 +82,7 @@ final class FocusSlider extends View {
             slider.bringToFront();
             slider.invalidate();
         } catch (Throwable t) {
-            Log.w(VideoFocus.TAG, "could not show the focus slider", t);
+            Log.w(CameraRequests.TAG, "could not show the focus slider", t);
         }
     }
 

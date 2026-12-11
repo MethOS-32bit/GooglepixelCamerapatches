@@ -180,6 +180,44 @@ How it works:
   request gives diopters, so the distance in meters is 1 / diopters.
 - The switch is read from the app's settings each time the camera comes back to the screen.
 
+### Focus options in all photo modes
+
+Shows Night Sight's **Focus** setting (Auto, Near, Far) in the settings sheet of every photo mode:
+Photo, Portrait, Night Sight, Action Pan, Panorama, and photos taken for other apps.
+
+| Setting | Focus |
+|---|---|
+| Auto | The camera's auto focus, as usual |
+| Near | Fixed at 0.5 m (people close by) |
+| Far | Fixed at 1 m and beyond (landscapes) |
+
+The app resets the setting to Auto when you leave Night Sight.
+
+How it works:
+
+- The Focus setting is shown when a predicate says the mode is Night Sight (`mode.equals(NIGHT_SIGHT)`,
+  after checks on the camera). That call is replaced with `FocusPresets.showFocusOption`, which
+  accepts every photo mode. The call is found by the camera checks (`E()` and `B()`) just before it.
+- The app keeps the setting per camera in `pref_af_mode_back` and `pref_af_mode_front`, and only
+  Night Sight applies it. In the other photo modes the extension (`FocusPresets`) applies it
+  through the shared camera hooks, with the distances the app uses for Night Sight: 2 diopters for
+  near and 1 for far on the back camera.
+
+### Replace Camera Coach with focus button
+
+Requires **Focus options in all photo modes**. Adds a **Focus button instead of Camera Coach**
+switch to Settings > General (off by default). When it is on, the Camera Coach button at the top of
+the viewfinder becomes a focus button in photo modes: tap it to go Auto → Near → Far → Auto. It
+shows the same icons as the Focus setting, and changes the same setting.
+
+How it works:
+
+- The Camera Coach button (the view with id `gemini_icon`) is a FrameLayout. The focus button is
+  added inside it and the Coach icon is hidden, so the focus button sits where Coach was and Coach
+  can't be opened. A layout listener keeps the Coach icon hidden when the app shows it again.
+- If there is no Coach button (for example, Camera Coach is turned off), the focus button is shown
+  at the top right of the viewfinder instead.
+
 ## Building
 
 Requires JDK 17+. No Android SDK is needed.

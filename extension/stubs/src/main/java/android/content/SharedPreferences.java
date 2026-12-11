@@ -10,6 +10,11 @@ public interface SharedPreferences {
     boolean contains(String key);
     Map<String, ?> getAll();
     Editor edit();
+    void registerOnSharedPreferenceChangeListener(OnSharedPreferenceChangeListener listener);
+    void unregisterOnSharedPreferenceChangeListener(OnSharedPreferenceChangeListener listener);
+    interface OnSharedPreferenceChangeListener {
+        void onSharedPreferenceChanged(SharedPreferences sharedPreferences, String key);
+    }
     interface Editor {
         Editor putBoolean(String key, boolean value);
         Editor putFloat(String key, float value);

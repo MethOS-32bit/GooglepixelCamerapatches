@@ -1,4 +1,4 @@
-package app.methos.pixelcamera.extension.videofocus;
+package app.methos.pixelcamera.extension.camera;
 
 import android.hardware.camera2.CameraAccessException;
 import android.hardware.camera2.CameraCaptureSession;
@@ -10,15 +10,13 @@ import android.os.Handler;
 import android.util.Log;
 import android.view.Surface;
 
-import app.methos.pixelcamera.extension.camera.CameraRequests;
-
 import java.util.HashSet;
 import java.util.Set;
 
 /**
  * The app's current repeating request (the preview, and the recording while recording).
  *
- * To apply a new focus distance straight away, the request is rebuilt from its builder and set as
+ * To apply a new focus distance straight away (see {@link ManualFocus}), the request is rebuilt from its builder and set as
  * the repeating request again. The camera reports the new request's frames to the callback the app
  * passed, but the app only knows its own request object and sequence ID. So every report goes
  * through this wrapper:
@@ -70,7 +68,7 @@ final class RepeatingRequest extends CameraCaptureSession.CaptureCallback {
         try {
             CaptureRequest request;
             synchronized (builder) {
-                VideoFocus.apply(builder);
+                ManualFocus.apply(builder);
                 request = builder.build();
             }
             CameraRequests.remember(request, builder);
@@ -82,11 +80,11 @@ final class RepeatingRequest extends CameraCaptureSession.CaptureCallback {
             CameraRequests.repeatingRequestSet(request);
         } catch (Throwable t) {
             // The session is closed or being replaced; the next session gets the setting when built.
-            Log.w(VideoFocus.TAG, "could not update the repeating request", t);
+            Log.w(CameraRequests.TAG, "could not update the repeating request", t);
             synchronized (this) {
                 ended = true;
             }
-            VideoFocus.forget(this);
+            ManualFocus.forget(this);
         }
     }
 
@@ -142,7 +140,7 @@ final class RepeatingRequest extends CameraCaptureSession.CaptureCallback {
         if (replacedSequences.remove(sequenceId)) return null;
         if (sequenceId != currentSequenceId) return null;
         ended = true;
-        VideoFocus.forget(this);
+        ManualFocus.forget(this);
         return reportEnd ? originalSequenceId : null;
     }
 }
