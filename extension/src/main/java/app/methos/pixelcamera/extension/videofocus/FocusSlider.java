@@ -1,14 +1,10 @@
 package app.methos.pixelcamera.extension.videofocus;
 
 import android.app.Activity;
-import android.app.Application;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.RectF;
-import android.os.Bundle;
-import android.os.Handler;
-import android.os.Looper;
 import android.util.Log;
 import android.view.Gravity;
 import android.view.HapticFeedbackConstants;
@@ -16,6 +12,8 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
+
+import app.methos.pixelcamera.extension.camera.Activities;
 
 import java.lang.ref.WeakReference;
 
@@ -25,10 +23,6 @@ import java.lang.ref.WeakReference;
  *  - drag along the track to focus: top is the closest distance, bottom is infinity.
  */
 final class FocusSlider extends View {
-    private static final int CONTENT_ID = 0x01020002; // android.R.id.content
-
-    private static Handler main;
-    private static WeakReference<Activity> resumed = new WeakReference<>(null);
     private static WeakReference<FocusSlider> attached = new WeakReference<>(null);
     private static volatile boolean shown;
 
@@ -40,48 +34,18 @@ final class FocusSlider extends View {
     private final RectF bounds = new RectF(0, 0, 0, 0);
     private boolean dragging;
 
-    static void start(Context context) {
-        main = new Handler(Looper.getMainLooper());
-        if (!(context instanceof Application)) return;
-        ((Application) context).registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks() {
+    static void start() {
+        Activities.addResumeListener(new Runnable() {
             @Override
-            public void onActivityResumed(Activity activity) {
-                resumed = new WeakReference<>(activity);
+            public void run() {
                 refresh();
-            }
-
-            @Override
-            public void onActivityPaused(Activity activity) {
-                if (resumed.get() == activity) resumed = new WeakReference<>(null);
-            }
-
-            @Override
-            public void onActivityCreated(Activity activity, Bundle savedInstanceState) {
-            }
-
-            @Override
-            public void onActivityStarted(Activity activity) {
-            }
-
-            @Override
-            public void onActivityStopped(Activity activity) {
-            }
-
-            @Override
-            public void onActivitySaveInstanceState(Activity activity, Bundle outState) {
-            }
-
-            @Override
-            public void onActivityDestroyed(Activity activity) {
             }
         });
     }
 
     static void setShown(boolean show) {
         shown = show;
-        Handler handler = main;
-        if (handler == null) return;
-        handler.post(new Runnable() {
+        Activities.post(new Runnable() {
             @Override
             public void run() {
                 refresh();
@@ -93,7 +57,7 @@ final class FocusSlider extends View {
     private static void refresh() {
         try {
             FocusSlider slider = attached.get();
-            Activity activity = resumed.get();
+            Activity activity = Activities.resumed();
             if (slider != null && (activity == null || slider.getContext() != activity)) {
                 slider.setVisibility(GONE);
                 slider = null;
@@ -103,7 +67,7 @@ final class FocusSlider extends View {
                 return;
             }
             if (slider == null) {
-                View content = activity.findViewById(CONTENT_ID);
+                View content = activity.findViewById(Activities.CONTENT_ID);
                 if (!(content instanceof ViewGroup)) return;
                 slider = new FocusSlider(activity);
                 float density = activity.getResources().getDisplayMetrics().density;

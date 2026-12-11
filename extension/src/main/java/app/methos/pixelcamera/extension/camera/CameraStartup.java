@@ -1,4 +1,4 @@
-package app.methos.pixelcamera.extension.videofocus;
+package app.methos.pixelcamera.extension.camera;
 
 import android.content.ContentProvider;
 import android.content.ContentValues;
@@ -6,11 +6,11 @@ import android.database.Cursor;
 import android.net.Uri;
 
 /** Declared in the manifest only so Android creates it when the camera starts; it serves no data. */
-public final class VideoFocusStartup extends ContentProvider {
+public final class CameraStartup extends ContentProvider {
     @Override
     public boolean onCreate() {
         try {
-            VideoFocus.start(getContext());
+            CameraRequests.start(getContext());
         } catch (Throwable ignored) {
         }
         return true;

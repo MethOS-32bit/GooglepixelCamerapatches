@@ -10,6 +10,8 @@ import android.os.Handler;
 import android.util.Log;
 import android.view.Surface;
 
+import app.methos.pixelcamera.extension.camera.CameraRequests;
+
 import java.util.HashSet;
 import java.util.Set;
 
@@ -23,6 +25,9 @@ import java.util.Set;
  *  - each frame is reported with the app's original request,
  *  - the end of a sequence that was replaced here is not reported,
  *  - the end of the last sequence is reported with the app's original sequence ID.
+ *
+ * When manual focus is switched on while a request is already running, the wrapper takes it over:
+ * the camera has then already told the app that its sequence ended, so no end is reported again.
  */
 final class RepeatingRequest extends CameraCaptureSession.CaptureCallback {
     private final CameraCaptureSession session;
@@ -31,13 +36,16 @@ final class RepeatingRequest extends CameraCaptureSession.CaptureCallback {
     private final CameraCaptureSession.CaptureCallback callback;
     private final Handler handler;
 
-    private int originalSequenceId;
-    private int currentSequenceId;
+    private int originalSequenceId = -1;
+    private int currentSequenceId = -1;
     private final Set<Integer> replacedSequences = new HashSet<>();
     private boolean ended;
+    /** False when the app already saw the end of its sequence (the request was taken over). */
+    private final boolean reportEnd;
 
     RepeatingRequest(CameraCaptureSession session, CaptureRequest.Builder builder, CaptureRequest original,
-                     CameraCaptureSession.CaptureCallback callback, Handler handler) {
+                     CameraCaptureSession.CaptureCallback callback, Handler handler, boolean reportEnd) {
+        this.reportEnd = reportEnd;
         this.session = session;
         this.builder = builder;
         this.original = original;
@@ -65,12 +73,13 @@ final class RepeatingRequest extends CameraCaptureSession.CaptureCallback {
                 VideoFocus.apply(builder);
                 request = builder.build();
             }
-            VideoFocus.remember(request, builder);
+            CameraRequests.remember(request, builder);
             synchronized (this) {
                 if (ended) return;
                 replacedSequences.add(currentSequenceId);
                 currentSequenceId = session.setRepeatingRequest(request, this, handler);
             }
+            CameraRequests.repeatingRequestSet(request);
         } catch (Throwable t) {
             // The session is closed or being replaced; the next session gets the setting when built.
             Log.w(VideoFocus.TAG, "could not update the repeating request", t);
@@ -79,6 +88,11 @@ final class RepeatingRequest extends CameraCaptureSession.CaptureCallback {
             }
             VideoFocus.forget(this);
         }
+    }
+
+    /** The app set a new repeating request itself; that one replaces this one. */
+    synchronized void replacedByApp() {
+        ended = true;
     }
 
     @Override
@@ -126,8 +140,9 @@ final class RepeatingRequest extends CameraCaptureSession.CaptureCallback {
     /** Returns the sequence ID to report to the app, or null when the end is not reported. */
     private synchronized Integer sequenceEnded(int sequenceId) {
         if (replacedSequences.remove(sequenceId)) return null;
+        if (sequenceId != currentSequenceId) return null;
         ended = true;
         VideoFocus.forget(this);
-        return originalSequenceId;
+        return reportEnd ? originalSequenceId : null;
     }
 }

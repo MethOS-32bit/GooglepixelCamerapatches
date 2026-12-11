@@ -12,4 +12,5 @@ public class Paint {
     public void setFakeBoldText(boolean fakeBoldText) { throw new RuntimeException(); }
     public enum Align { LEFT, CENTER, RIGHT }
     public enum Cap { BUTT, ROUND, SQUARE }
+    public float measureText(String text) { throw new RuntimeException(); }
 }

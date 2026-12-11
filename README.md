@@ -146,9 +146,11 @@ Each video mode starts in auto focus.
 How it works:
 
 - Every `CameraDevice.createCaptureRequest`, `CaptureRequest.Builder.build` and
-  `CameraCaptureSession.setRepeatingRequest` call in the app goes through the extension
-  (`VideoFocus`). While manual focus is on in a video mode, it sets `CONTROL_AF_MODE` to off and
-  `LENS_FOCUS_DISTANCE` to the slider's distance. The distance is scaled to the camera's
+  `CameraCaptureSession.setRepeatingRequest` call in the app goes through the shared camera hooks
+  (`CameraRequests`), which make the same call.
+- In auto focus nothing is changed: the requests go to the camera exactly as the app made them.
+- While manual focus is on in a video mode, the extension (`VideoFocus`) sets `CONTROL_AF_MODE` to
+  off and `LENS_FOCUS_DISTANCE` to the slider's distance. The distance is scaled to the camera's
   `LENS_INFO_MINIMUM_FOCUS_DISTANCE`.
 - When the slider moves, the current preview/recording request is rebuilt and set as the repeating
   request again, so focus changes straight away, including while recording.
@@ -156,8 +158,27 @@ How it works:
     through a wrapper. It passes each frame on with the app's original request, and hides the ends
     of the sequences it replaced.
 - The mode switcher reports each mode it switches to. The method is found in the class that logs
-  `CameraModeController not ready; cannot perform supermode switch.`
+  `CameraModeController not ready; cannot perform supermode switch.` It is found even when another
+  patch, such as Camera Looks Backport, has added its own call to that method.
 - Photo modes are not changed: there, requests go straight to the camera as before.
+- Log lines are tagged `MorpheCamera`.
+
+### Focus distance readout
+
+Adds a **Show focus distance** switch to Settings > General (off by default). When it is on, the
+distance the lens is focusing at is shown in meters at the top of the viewfinder while you focus by
+hand (`0.45 m`, `1.25 m`, `12.5 m`, `∞`). It fades out 1.5 seconds after the last change.
+
+It works with any manual focus that sets the distance on the camera's preview/recording requests,
+such as the slider from **Manual focus in video**.
+
+How it works:
+
+- The shared camera hooks pass each new preview/recording request to the extension
+  (`FocusReadout`), including the ones re-issued by **Manual focus in video**.
+- When `CONTROL_AF_MODE` is off and `LENS_FOCUS_DISTANCE` changes, the distance is shown. The
+  request gives diopters, so the distance in meters is 1 / diopters.
+- The switch is read from the app's settings each time the camera comes back to the screen.
 
 ## Building
 
