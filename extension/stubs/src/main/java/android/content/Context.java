@@ -6,4 +6,5 @@ public abstract class Context {
     public abstract ContentResolver getContentResolver();
     public abstract String getPackageName();
     public abstract Context getApplicationContext();
+    public abstract Object getSystemService(String name);
 }

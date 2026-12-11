@@ -2,6 +2,9 @@ package android.graphics;
 public class Canvas {
     public void drawCircle(float cx, float cy, float radius, Paint paint) { throw new RuntimeException(); }
     public void drawPath(Path path, Paint paint) { throw new RuntimeException(); }
+    public void drawRoundRect(RectF rect, float rx, float ry, Paint paint) { throw new RuntimeException(); }
+    public void drawLine(float startX, float startY, float stopX, float stopY, Paint paint) { throw new RuntimeException(); }
+    public void drawText(String text, float x, float y, Paint paint) { throw new RuntimeException(); }
     public int save() { throw new RuntimeException(); }
     public void restore() { throw new RuntimeException(); }
     public void translate(float dx, float dy) { throw new RuntimeException(); }

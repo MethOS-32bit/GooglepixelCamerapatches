@@ -25,6 +25,11 @@ public class View {
     public boolean post(Runnable action) { throw new RuntimeException(); }
     public void setPadding(int left, int top, int right, int bottom) { throw new RuntimeException(); }
     public void setEnabled(boolean enabled) { throw new RuntimeException(); }
+    protected void onDraw(android.graphics.Canvas canvas) { throw new RuntimeException(); }
+    public boolean onTouchEvent(MotionEvent event) { throw new RuntimeException(); }
+    public void invalidate() { throw new RuntimeException(); }
+    public void setClickable(boolean clickable) { throw new RuntimeException(); }
+    public android.content.res.Resources getResources() { throw new RuntimeException(); }
     public void bringToFront() { throw new RuntimeException(); }
     public interface OnClickListener { void onClick(View v); }
     public interface OnLayoutChangeListener {

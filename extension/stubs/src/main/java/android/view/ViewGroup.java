@@ -12,6 +12,7 @@ public abstract class ViewGroup extends View implements ViewParent {
     public static class MarginLayoutParams extends LayoutParams {
         public int leftMargin;
         public int topMargin;
+        public int rightMargin;
         public MarginLayoutParams(int width, int height) { super(width, height); }
     }
 }

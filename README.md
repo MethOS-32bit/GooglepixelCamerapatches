@@ -131,6 +131,34 @@ No app code is changed. The patch adds the settings row to `camera_gm3_preferenc
 `camera_preferences.xml`. It also adds the settings screen and a startup content provider to the
 manifest; the provider serves no data and only starts the watcher when the camera starts.
 
+### Manual focus in video
+
+Adds a focus slider to the right edge of the viewfinder in every video mode (Video, Cinematic,
+Slow motion, Time lapse, Night Sight video, Pan), before and during recording.
+
+| Control | What it does |
+|---|---|
+| Label at the top | Shows `AF`, or the focus distance in manual focus (`∞`, `2.5m`, `30cm`). Tap it to switch between auto and manual focus. |
+| Track | Drag to focus: the top is the closest distance the lens can focus, the bottom is infinity. Dragging switches to manual focus. |
+
+Each video mode starts in auto focus.
+
+How it works:
+
+- Every `CameraDevice.createCaptureRequest`, `CaptureRequest.Builder.build` and
+  `CameraCaptureSession.setRepeatingRequest` call in the app goes through the extension
+  (`VideoFocus`). While manual focus is on in a video mode, it sets `CONTROL_AF_MODE` to off and
+  `LENS_FOCUS_DISTANCE` to the slider's distance. The distance is scaled to the camera's
+  `LENS_INFO_MINIMUM_FOCUS_DISTANCE`.
+- When the slider moves, the current preview/recording request is rebuilt and set as the repeating
+  request again, so focus changes straight away, including while recording.
+  - The app's capture callback only knows its own request objects, so the new request reports
+    through a wrapper. It passes each frame on with the app's original request, and hides the ends
+    of the sequences it replaced.
+- The mode switcher reports each mode it switches to. The method is found in the class that logs
+  `CameraModeController not ready; cannot perform supermode switch.`
+- Photo modes are not changed: there, requests go straight to the camera as before.
+
 ## Building
 
 Requires JDK 17+. No Android SDK is needed.

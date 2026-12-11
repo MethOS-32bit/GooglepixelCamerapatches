@@ -14,10 +14,13 @@ public class Activity extends Context {
     public void setTheme(int resid) { throw new RuntimeException(); }
     public void setTitle(CharSequence title) { throw new RuntimeException(); }
     public void startActivityForResult(Intent intent, int requestCode) { throw new RuntimeException(); }
+    public View findViewById(int id) { throw new RuntimeException(); }
+    public boolean isFinishing() { throw new RuntimeException(); }
     public void finish() { throw new RuntimeException(); }
     public SharedPreferences getSharedPreferences(String name, int mode) { throw new RuntimeException(); }
     public android.content.res.Resources getResources() { throw new RuntimeException(); }
     public ContentResolver getContentResolver() { throw new RuntimeException(); }
     public String getPackageName() { throw new RuntimeException(); }
     public Context getApplicationContext() { throw new RuntimeException(); }
+    public Object getSystemService(String name) { throw new RuntimeException(); }
 }
