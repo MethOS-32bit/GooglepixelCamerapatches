@@ -49,10 +49,8 @@ Requires JDK 17+.
 ```
 
 The patch bundle is written to `patches/build/libs/patches-<version>.mpp`. Load it in Morphe
-Manager or Morphe Desktop as a local patch source.
+Manager or Morphe Desktop as a local patch source. A prebuilt bundle is in [`dist/`](dist/).
 
 ## License
 
 GPLv3. See [LICENSE](LICENSE).
-
-A prebuilt bundle is in [`dist/`](dist/).
