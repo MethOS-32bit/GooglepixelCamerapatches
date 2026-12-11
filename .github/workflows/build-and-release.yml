@@ -45,9 +45,13 @@ jobs:
           IFS=. read -r major minor _ <<< "$base"
           echo "version=${major}.${minor}.${GITHUB_RUN_NUMBER}" >> "$GITHUB_OUTPUT"
 
-      # build also runs checkAndroidApi, which fails if the patches use JDK APIs missing on Android.
+      # buildAndroid adds classes.dex to the bundle, which Morphe Manager needs to load it on a phone.
+      # It also runs checkAndroidApi, which fails if the patches use JDK APIs missing on Android.
       - name: Build
-        run: ./gradlew :patches:build -Pversion=${{ steps.version.outputs.version }} --no-daemon
+        run: ./gradlew :patches:buildAndroid -Pversion=${{ steps.version.outputs.version }} --no-daemon
+
+      - name: Check the bundle is loadable on Android
+        run: unzip -l patches/build/libs/patches-${{ steps.version.outputs.version }}.mpp | grep -q ' classes.dex$'
 
       - name: Upload bundle
         uses: actions/upload-artifact@v4
