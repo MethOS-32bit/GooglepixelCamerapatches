@@ -42,6 +42,9 @@ public class View {
     public void setClickable(boolean clickable) { throw new RuntimeException(); }
     public android.content.res.Resources getResources() { throw new RuntimeException(); }
     public void bringToFront() { throw new RuntimeException(); }
+    public void setTag(Object tag) { throw new RuntimeException(); }
+    public Object getTag() { throw new RuntimeException(); }
+    public void setSoundEffectsEnabled(boolean enabled) { throw new RuntimeException(); }
     public interface OnClickListener { void onClick(View v); }
     public interface OnLayoutChangeListener {
         void onLayoutChange(View v, int left, int top, int right, int bottom,

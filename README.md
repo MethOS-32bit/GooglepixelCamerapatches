@@ -221,9 +221,10 @@ How it works:
 ### Burst camera
 
 Pixel Camera 11 has no burst mode (holding the shutter records video), so this patch adds a
-separate burst camera screen inside Pixel Camera. Open it with the **BURST** button on the left
-side of the viewfinder in photo modes, or from Settings > General > **Burst camera**, which also
-holds its settings.
+separate burst camera screen inside Pixel Camera. Open it by tapping **Burst** in the mode bar (it
+is at the end of the photo modes, after Photo, Night Sight, Panorama and the others), or from
+Settings > General > **Burst camera**, which also holds its settings. Swiping the mode bar doesn't
+stop on Burst; tap it to open the burst camera.
 
 Hold the shutter to shoot and let go to stop (or switch to tap to start and stop). Settings:
 
@@ -237,7 +238,7 @@ Hold the shutter to shoot and let go to stop (or switch to tap to start and stop
 - **Shutter**: hold, or tap to start and stop.
 - **Sound**: off or on.
 - **Folder**: a new `DCIM/Burst/BURST_<time>` folder per burst, or `DCIM/Camera`.
-- **BURST button**: show or hide it in photo modes.
+- **Burst in the mode bar**: show or hide it (takes effect the next time the camera opens).
 
 Photos are encoded by the camera hardware and saved on background threads. If saving falls
 behind and the memory buffer fills, frames are skipped rather than slowing the shutter. The burst

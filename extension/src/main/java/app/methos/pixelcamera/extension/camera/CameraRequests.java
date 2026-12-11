@@ -8,7 +8,6 @@ import android.hardware.camera2.CaptureRequest;
 import android.os.Handler;
 import android.util.Log;
 
-import app.methos.pixelcamera.extension.burst.BurstEntry;
 import app.methos.pixelcamera.extension.focuspresets.FocusPresets;
 import app.methos.pixelcamera.extension.focusreadout.FocusReadout;
 import app.methos.pixelcamera.extension.videofocus.VideoFocus;
@@ -55,7 +54,6 @@ public final class CameraRequests {
         if (VideoFocus.enabled()) VideoFocus.start();
         if (FocusPresets.enabled()) FocusPresets.start();
         if (FocusReadout.enabled()) FocusReadout.start();
-        if (BurstEntry.enabled()) BurstEntry.start();
     }
 
     public static Context context() {
@@ -127,7 +125,6 @@ public final class CameraRequests {
         if (changed) Log.i(TAG, "mode " + mode + (video ? " (video)" : ""));
         if (VideoFocus.enabled()) VideoFocus.onModeChanged(video, changed);
         if (FocusPresets.enabled()) FocusPresets.onModeChanged();
-        if (BurstEntry.enabled()) BurstEntry.onModeChanged();
     }
 
     // endregion

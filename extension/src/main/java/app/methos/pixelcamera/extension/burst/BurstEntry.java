@@ -1,120 +1,105 @@
 package app.methos.pixelcamera.extension.burst;
 
-import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
-import android.graphics.Canvas;
-import android.graphics.Paint;
-import android.graphics.RectF;
+import android.content.res.Resources;
 import android.util.Log;
-import android.view.Gravity;
 import android.view.HapticFeedbackConstants;
+import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.FrameLayout;
+import android.widget.TextView;
 
-import app.methos.pixelcamera.extension.camera.Activities;
 import app.methos.pixelcamera.extension.camera.CameraRequests;
 
-import java.lang.ref.WeakReference;
-
 /**
- * The "BURST" button on the Pixel Camera viewfinder in photo modes; it opens the burst camera
- * ({@link BurstActivity}). It can be hidden in the burst settings.
+ * The "Burst" entry in Pixel Camera's mode bar (with Photo, Night Sight, Panorama...). It is a
+ * chip like the others, added at the end of the photo modes; tapping it opens the burst camera
+ * ({@link BurstActivity}). Swiping the mode bar still stops only on Pixel Camera's own modes.
+ * It can be hidden in the burst settings.
  */
-public final class BurstEntry extends View implements View.OnClickListener {
-    private static final String[] PHOTO_MODES = {
-            "PHOTO", "PORTRAIT", "NIGHT_SIGHT", "ACTION_PAN", "LANDSCAPE",
-    };
+public final class BurstEntry {
+    private static final String TAG_CHIP = "morphe_burst_mode";
+    private static final String APP_PACKAGE = "com.google.android.GoogleCamera";
 
-    private static WeakReference<BurstEntry> attached = new WeakReference<>(null);
-    private static final Runnable REFRESH = new Runnable() {
-        @Override
-        public void run() {
-            refresh();
-        }
-    };
+    // Pixel Camera 11.1 resource ids, used if a name can't be resolved.
+    private static final int LAYOUT_MODE_NAME = 0x7f0d00e9;
+    private static final int ID_MODE_CHIP_TEXT = 0x7f0a034f;
+    private static final int ID_GUIDANCE_BACKGROUND = 0x7f0a0269;
+    private static final int DIMEN_CHIP_HEIGHT = 0x7f07074e;
+    private static final int DIMEN_CHIP_PADDING = 0x7f07074f;
 
-    private final float density;
-    private final Paint background = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint text = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final RectF bounds = new RectF(0, 0, 0, 0);
-
-    /** Switched on by the "Burst camera" patch. */
-    public static boolean enabled() {
-        return false;
+    private BurstEntry() {
     }
 
-    public static void start() {
-        Activities.addResumeListener(REFRESH);
-    }
-
-    public static void onModeChanged() {
-        Activities.post(REFRESH);
-    }
-
-    private static boolean isPhotoMode(String name) {
-        for (String mode : PHOTO_MODES) if (mode.equals(name)) return true;
-        return false;
-    }
-
-    /** Main thread. */
-    private static void refresh() {
+    /**
+     * Called by the patched mode bar controller each time it has filled the mode bar with a group
+     * of modes (photo, video...), before the bar is laid out.
+     *
+     * @param modeSwitcher the mode bar (a HorizontalScrollView holding one row of chips)
+     * @param superMode    the group of modes shown (an enum: PHOTO, VIDEO, ...)
+     */
+    public static void onModesReady(View modeSwitcher, Object superMode) {
         try {
-            Activity activity = Activities.resumedCamera();
-            BurstEntry entry = attached.get();
-            if (entry != null && (activity == null || entry.getContext() != activity)) {
-                entry.setVisibility(GONE);
-                entry = null;
+            if (!(modeSwitcher instanceof ViewGroup)) return;
+            ViewGroup switcher = (ViewGroup) modeSwitcher;
+            if (switcher.getChildCount() == 0 || !(switcher.getChildAt(0) instanceof ViewGroup)) return;
+            ViewGroup row = (ViewGroup) switcher.getChildAt(0);
+
+            for (int i = row.getChildCount() - 1; i >= 0; i--) {
+                if (TAG_CHIP.equals(row.getChildAt(i).getTag())) row.removeViewAt(i);
             }
-            if (activity == null) return;
-            boolean show = BurstSettings.value(activity, BurstSettings.BUTTON) == 1
-                    && isPhotoMode(CameraRequests.modeName());
-            if (!show) {
-                if (entry != null) entry.setVisibility(GONE);
-                return;
-            }
-            if (entry == null) {
-                View content = activity.findViewById(Activities.CONTENT_ID);
-                if (!(content instanceof ViewGroup)) return;
-                entry = new BurstEntry(activity);
-                float density = activity.getResources().getDisplayMetrics().density;
-                FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
-                        Math.round(72 * density), Math.round(36 * density), Gravity.LEFT | Gravity.CENTER_VERTICAL);
-                params.leftMargin = Math.round(12 * density);
-                ((ViewGroup) content).addView(entry, params);
-                attached = new WeakReference<>(entry);
-            }
-            entry.setVisibility(VISIBLE);
-            entry.bringToFront();
+            if (row.getChildCount() == 0) return;
+            if (!(superMode instanceof Enum) || !"PHOTO".equals(((Enum<?>) superMode).name())) return;
+
+            Context context = row.getContext();
+            if (BurstSettings.value(context, BurstSettings.BUTTON) != 1) return;
+            Resources res = context.getResources();
+
+            View chip = LayoutInflater.from(context).inflate(id(context, "mode_name", "layout", LAYOUT_MODE_NAME), null);
+            int textId = id(context, "mode_chip_text", "id", ID_MODE_CHIP_TEXT);
+            View textView = chip.findViewById(textId);
+            if (!(textView instanceof TextView)) return;
+            final TextView text = (TextView) textView;
+
+            chip.setLayoutParams(new ViewGroup.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                    res.getDimensionPixelOffset(id(context, "mode_chip_height", "dimen", DIMEN_CHIP_HEIGHT))));
+            View guidance = chip.findViewById(id(context, "guidance_background", "id", ID_GUIDANCE_BACKGROUND));
+            if (guidance != null) guidance.setVisibility(View.GONE);
+            int padding = res.getDimensionPixelOffset(
+                    id(context, "mode_chip_horizontal_padding", "dimen", DIMEN_CHIP_PADDING));
+            text.setPadding(padding, 0, padding, 0);
+            text.setText("Burst");
+            text.setContentDescription("Burst camera");
+            text.setSoundEffectsEnabled(false);
+            chip.setTag(TAG_CHIP);
+            chip.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    view.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
+                    Context c = view.getContext();
+                    c.startActivity(new Intent(c, BurstActivity.class));
+                }
+            });
+            row.addView(chip);
+
+            // Pixel Camera sets the other chips' text color right after this call; match it.
+            final View sibling = row.getChildAt(0).findViewById(textId);
+            row.post(new Runnable() {
+                @Override
+                public void run() {
+                    if (sibling instanceof TextView) text.setTextColor(((TextView) sibling).getCurrentTextColor());
+                }
+            });
         } catch (Throwable t) {
-            Log.w(CameraRequests.TAG, "could not show the burst button", t);
+            Log.w(CameraRequests.TAG, "could not add the Burst mode", t);
         }
     }
 
-    private BurstEntry(Context context) {
-        super(context);
-        density = context.getResources().getDisplayMetrics().density;
-        background.setColor(0x80000000);
-        text.setColor(0xFFFFFFFF);
-        text.setTextSize(13 * density);
-        text.setTextAlign(Paint.Align.CENTER);
-        text.setFakeBoldText(true);
-        setClickable(true);
-        setOnClickListener(this);
-        setContentDescription("Burst camera");
-    }
-
-    @Override
-    protected void onDraw(Canvas canvas) {
-        bounds.set(0, 0, getWidth(), getHeight());
-        canvas.drawRoundRect(bounds, getHeight() / 2f, getHeight() / 2f, background);
-        canvas.drawText("BURST", getWidth() / 2f, getHeight() / 2f + 5 * density, text);
-    }
-
-    @Override
-    public void onClick(View view) {
-        performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
-        getContext().startActivity(new Intent(getContext(), BurstActivity.class));
+    private static int id(Context context, String name, String type, int fallback) {
+        Resources res = context.getResources();
+        int id = res.getIdentifier(name, type, context.getPackageName());
+        if (id == 0) id = res.getIdentifier(name, type, APP_PACKAGE);
+        return id != 0 ? id : fallback;
     }
 }

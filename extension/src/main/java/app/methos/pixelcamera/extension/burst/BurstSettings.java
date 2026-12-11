@@ -62,8 +62,8 @@ final class BurstSettings {
     static final Option FOLDER = new Option("folder", "Save to",
             new String[]{"A folder per burst (DCIM/Burst)", "Camera folder (DCIM/Camera)"},
             new int[]{0, 1}, 0);
-    static final Option BUTTON = new Option("button", "Burst button on the viewfinder",
-            new String[]{"Show in photo modes", "Hide"},
+    static final Option BUTTON = new Option("button", "Burst in the mode bar",
+            new String[]{"Show with the photo modes", "Hide"},
             new int[]{1, 0}, 0);
 
     static final Option[] ALL = {SPEED, LIMIT, RESOLUTION, QUALITY, PROCESSING, FOCUS, EXPOSURE, SHUTTER, SOUND, FOLDER, BUTTON};
