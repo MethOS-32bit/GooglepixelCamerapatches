@@ -1,0 +1,98 @@
+name: Build and release
+
+# Every push and pull request builds the patches and uploads the bundle as a workflow artifact.
+# Every push to main also publishes a GitHub release with the bundle attached.
+#
+# Release versions are <major>.<minor>.<run number>, with major and minor taken from
+# gradle.properties. Bump them there to start a new series.
+
+on:
+  push:
+    branches: ['**']
+    paths-ignore: ['**.md', 'LICENSE', 'NOTICE']
+  pull_request:
+    paths-ignore: ['**.md', 'LICENSE', 'NOTICE']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+
+      - name: Compute version
+        id: version
+        run: |
+          base=$(sed -n 's/^version *= *//p' gradle.properties | tr -d '[:space:]')
+          IFS=. read -r major minor _ <<< "$base"
+          echo "version=${major}.${minor}.${GITHUB_RUN_NUMBER}" >> "$GITHUB_OUTPUT"
+
+      # build also runs checkAndroidApi, which fails if the patches use JDK APIs missing on Android.
+      - name: Build
+        run: ./gradlew :patches:build -Pversion=${{ steps.version.outputs.version }} --no-daemon
+
+      - name: Upload bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: patches-${{ steps.version.outputs.version }}
+          path: patches/build/libs/patches-${{ steps.version.outputs.version }}.mpp
+          if-no-files-found: error
+
+  release:
+    name: Release
+    needs: build
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.build.outputs.version }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Download bundle
+        uses: actions/download-artifact@v4
+        with:
+          name: patches-${{ needs.build.outputs.version }}
+
+      # Morphe Manager reads this to find and update the bundle. Its stable URL is
+      # https://github.com/<owner>/<repo>/releases/latest/download/patches-bundle.json
+      - name: Write patches-bundle.json
+        env:
+          COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
+        run: |
+          jq -n \
+            --arg created_at "$(date -u +%Y-%m-%dT%H:%M:%S)" \
+            --arg description "$(printf '%s\n' "${COMMIT_MESSAGE:-Release $VERSION}" | head -n 1)" \
+            --arg download_url "https://github.com/${GITHUB_REPOSITORY}/releases/download/v${VERSION}/patches-${VERSION}.mpp" \
+            --arg version "$VERSION" \
+            '{created_at: $created_at, description: $description, download_url: $download_url, signature_download_url: "", version: $version}' \
+            > patches-bundle.json
+          cat patches-bundle.json
+
+      - name: Create release
+        run: |
+          gh release create "v${VERSION}" \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "v${VERSION}" \
+            --generate-notes \
+            "patches-${VERSION}.mpp" \
+            patches-bundle.json

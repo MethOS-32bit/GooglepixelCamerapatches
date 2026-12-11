@@ -82,7 +82,26 @@ Requires JDK 17+. No Android SDK is needed.
 ```
 
 The patch bundle is written to `patches/build/libs/patches-<version>.mpp`. Load it in Morphe
-Manager or Morphe Desktop as a local patch source. A prebuilt bundle is in [`dist/`](dist/).
+Manager or Morphe Desktop as a local patch source.
+
+## Releases
+
+GitHub Actions ([`build-and-release.yml`](.github/workflows/build-and-release.yml)) builds every
+push and pull request and uploads the bundle as a workflow artifact. Every push to `main` also
+publishes a [release](https://github.com/MethOS-32bit/GooglepixelCamerapatches/releases) with:
+
+- `patches-<version>.mpp`, the patch bundle
+- `patches-bundle.json`, which points Morphe Manager at that bundle
+
+To get updates in Morphe Manager, add this as a patch source:
+
+```
+https://github.com/MethOS-32bit/GooglepixelCamerapatches/releases/latest/download/patches-bundle.json
+```
+
+Release versions are `<major>.<minor>.<build number>`. Major and minor come from `version` in
+`gradle.properties`; bump them there to start a new series. Pushes that only change Markdown files
+are not built.
 
 ## License
 
