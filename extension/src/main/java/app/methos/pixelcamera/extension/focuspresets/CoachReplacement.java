@@ -93,7 +93,7 @@ public final class CoachReplacement {
     /** Main thread. */
     private static void refresh() {
         try {
-            Activity activity = Activities.resumed();
+            Activity activity = Activities.resumedCamera();
             FocusButton current = button.get();
             if (current != null && (activity == null || current.getContext() != activity)) {
                 detach(current);

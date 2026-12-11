@@ -69,6 +69,13 @@ public final class Activities {
         return resumed.get();
     }
 
+    /** The resumed activity if it is one of Pixel Camera's own (not one the patches add), or null. */
+    public static Activity resumedCamera() {
+        Activity activity = resumed.get();
+        if (activity == null || activity.getClass().getName().startsWith("app.methos.")) return null;
+        return activity;
+    }
+
     /** Runs [listener] on the main thread whenever an activity resumes. */
     public static void addResumeListener(Runnable listener) {
         synchronized (onResume) {

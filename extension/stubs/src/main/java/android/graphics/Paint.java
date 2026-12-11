@@ -13,4 +13,6 @@ public class Paint {
     public enum Align { LEFT, CENTER, RIGHT }
     public enum Cap { BUTT, ROUND, SQUARE }
     public float measureText(String text) { throw new RuntimeException(); }
+    public void setStyle(Style style) { throw new RuntimeException(); }
+    public enum Style { FILL, STROKE, FILL_AND_STROKE }
 }

@@ -1,0 +1,9 @@
+package android.media;
+public abstract class Image implements AutoCloseable {
+    public abstract Plane[] getPlanes();
+    public abstract long getTimestamp();
+    public abstract void close();
+    public static abstract class Plane {
+        public abstract java.nio.ByteBuffer getBuffer();
+    }
+}

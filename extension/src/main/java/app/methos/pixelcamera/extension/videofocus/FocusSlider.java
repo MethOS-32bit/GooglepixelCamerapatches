@@ -58,7 +58,7 @@ final class FocusSlider extends View {
     private static void refresh() {
         try {
             FocusSlider slider = attached.get();
-            Activity activity = Activities.resumed();
+            Activity activity = Activities.resumedCamera();
             if (slider != null && (activity == null || slider.getContext() != activity)) {
                 slider.setVisibility(GONE);
                 slider = null;

@@ -119,7 +119,7 @@ public final class FocusReadout {
     /** Main thread. */
     private static void show() {
         try {
-            Activity activity = Activities.resumed();
+            Activity activity = Activities.resumedCamera();
             if (activity == null) return;
             DistanceLabel label = attached.get();
             if (label != null && label.getContext() != activity) {

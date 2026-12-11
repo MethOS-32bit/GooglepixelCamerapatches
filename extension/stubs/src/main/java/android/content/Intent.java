@@ -6,6 +6,8 @@ public class Intent {
     public static final int FLAG_GRANT_PERSISTABLE_URI_PERMISSION = 0x00000040;
     public static final int FLAG_GRANT_PREFIX_URI_PERMISSION = 0x00000080;
     public Intent(String action) { throw new RuntimeException(); }
+    public Intent(Context packageContext, Class<?> cls) { throw new RuntimeException(); }
+    public static final int FLAG_ACTIVITY_NEW_TASK = 0x10000000;
     public Intent addFlags(int flags) { throw new RuntimeException(); }
     public android.net.Uri getData() { throw new RuntimeException(); }
 }

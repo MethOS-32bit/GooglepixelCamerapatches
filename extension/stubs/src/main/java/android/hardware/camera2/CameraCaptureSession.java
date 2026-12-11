@@ -2,6 +2,16 @@ package android.hardware.camera2;
 import android.os.Handler;
 import android.view.Surface;
 public abstract class CameraCaptureSession {
+    public abstract int capture(CaptureRequest request, CaptureCallback listener, Handler handler) throws CameraAccessException;
+    public abstract void stopRepeating() throws CameraAccessException;
+    public abstract void close();
+    public abstract CameraDevice getDevice();
+    public static abstract class StateCallback {
+        public StateCallback() {}
+        public abstract void onConfigured(CameraCaptureSession session);
+        public abstract void onConfigureFailed(CameraCaptureSession session);
+        public void onClosed(CameraCaptureSession session) {}
+    }
     public abstract int setRepeatingRequest(CaptureRequest request, CaptureCallback listener, Handler handler) throws CameraAccessException;
     public static abstract class CaptureCallback {
         public CaptureCallback() {}

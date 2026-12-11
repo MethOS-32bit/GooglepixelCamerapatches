@@ -4,6 +4,7 @@ public abstract class Context {
     public abstract SharedPreferences getSharedPreferences(String name, int mode);
     public abstract android.content.res.Resources getResources();
     public final android.graphics.drawable.Drawable getDrawable(int id) { throw new RuntimeException(); }
+    public void startActivity(Intent intent) { throw new RuntimeException(); }
     public abstract ContentResolver getContentResolver();
     public abstract String getPackageName();
     public abstract Context getApplicationContext();

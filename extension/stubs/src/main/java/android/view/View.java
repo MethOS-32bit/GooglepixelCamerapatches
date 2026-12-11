@@ -35,6 +35,10 @@ public class View {
     protected void onDraw(android.graphics.Canvas canvas) { throw new RuntimeException(); }
     public boolean onTouchEvent(MotionEvent event) { throw new RuntimeException(); }
     public void invalidate() { throw new RuntimeException(); }
+    public void setBackgroundColor(int color) { throw new RuntimeException(); }
+    public void setKeepScreenOn(boolean keepScreenOn) { throw new RuntimeException(); }
+    public boolean removeCallbacks(Runnable action) { throw new RuntimeException(); }
+    public boolean postDelayed(Runnable action, long delayMillis) { throw new RuntimeException(); }
     public void setClickable(boolean clickable) { throw new RuntimeException(); }
     public android.content.res.Resources getResources() { throw new RuntimeException(); }
     public void bringToFront() { throw new RuntimeException(); }

@@ -17,6 +17,12 @@ public class Activity extends Context {
     public View findViewById(int id) { throw new RuntimeException(); }
     public boolean isFinishing() { throw new RuntimeException(); }
     public void finish() { throw new RuntimeException(); }
+    protected void onResume() { throw new RuntimeException(); }
+    protected void onPause() { throw new RuntimeException(); }
+    protected void onDestroy() { throw new RuntimeException(); }
+    public void startActivity(Intent intent) { throw new RuntimeException(); }
+    public android.view.Window getWindow() { throw new RuntimeException(); }
+    public void runOnUiThread(Runnable action) { throw new RuntimeException(); }
     public SharedPreferences getSharedPreferences(String name, int mode) { throw new RuntimeException(); }
     public android.content.res.Resources getResources() { throw new RuntimeException(); }
     public ContentResolver getContentResolver() { throw new RuntimeException(); }

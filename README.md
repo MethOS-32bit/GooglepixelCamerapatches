@@ -218,6 +218,32 @@ How it works:
 - If there is no Coach button (for example, Camera Coach is turned off), the focus button is shown
   at the top right of the viewfinder instead.
 
+### Burst camera
+
+Pixel Camera 11 has no burst mode (holding the shutter records video), so this patch adds a
+separate burst camera screen inside Pixel Camera. Open it with the **BURST** button on the left
+side of the viewfinder in photo modes, or from Settings > General > **Burst camera**, which also
+holds its settings.
+
+Hold the shutter to shoot and let go to stop (or switch to tap to start and stop). Settings:
+
+- **Speed**: as fast as the sensor allows, or 30, 20, 15, 10, 5, 2 or 1 photos per second.
+- **Limit**: 50, 100, 200, 500 or 1000 photos per burst, or no limit.
+- **Resolution**: highest, 12, 8, 5 or 2 MP. Smaller photos allow faster bursts.
+- **JPEG quality**: 100, 95, 90, 85 or 75.
+- **Processing**: fast (preview pipeline, fastest) or high quality (still capture pipeline).
+- **Focus**: continuous, or lock at the start of the burst.
+- **Exposure**: auto, or lock exposure and white balance at the start of the burst.
+- **Shutter**: hold, or tap to start and stop.
+- **Sound**: off or on.
+- **Folder**: a new `DCIM/Burst/BURST_<time>` folder per burst, or `DCIM/Camera`.
+- **BURST button**: show or hide it in photo modes.
+
+Photos are encoded by the camera hardware and saved on background threads. If saving falls
+behind and the memory buffer fills, frames are skipped rather than slowing the shutter. The burst
+camera uses its own Camera2 session, so Pixel Camera's HDR+ processing, Looks and other effects
+are not applied to burst photos.
+
 ## Building
 
 Requires JDK 17+. No Android SDK is needed.
