@@ -51,14 +51,19 @@ val compileExtensionStubs = tasks.register<JavaCompile>("compileExtensionStubs")
     source = fileTree(extensionDir.dir("stubs/src/main/java"))
     classpath = files()
     destinationDirectory.set(layout.buildDirectory.dir("extension/stubs"))
-    options.release.set(11)
+    options.release.set(8)
+    options.compilerArgs.add("-Xlint:-options")
 }
 
 val compileExtension = tasks.register<JavaCompile>("compileExtension") {
     source = fileTree(extensionDir.dir("src/main/java"))
     classpath = files(compileExtensionStubs.flatMap { it.destinationDirectory })
     destinationDirectory.set(layout.buildDirectory.dir("extension/classes"))
-    options.release.set(11)
+    // Java 8 bytecode: D8 runs with desugaring off (there is no android.jar here), so the classes
+    // must not use Java 11 nest-based private access, which Android rejects with
+    // IllegalAccessError. Java 8 makes javac generate access$ methods instead. No lambdas either.
+    options.release.set(8)
+    options.compilerArgs.add("-Xlint:-options")
 }
 
 val dexExtension = tasks.register("dexExtension") {
