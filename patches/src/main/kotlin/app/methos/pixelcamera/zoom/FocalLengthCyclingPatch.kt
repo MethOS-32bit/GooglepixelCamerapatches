@@ -48,7 +48,10 @@ val focalLengthCyclingPatch = bytecodePatch(
 ) {
     compatibleWith(COMPATIBILITY_PIXEL_CAMERA)
 
-    execute {
+    // finalize, not execute: the "Viewfinder Quick Access Controls" / "10x Viewfinder Quick Zoom"
+    // patches (ported from Akshayykadam/Pixel-Camera) replace whole classes this patch edits. Run
+    // after every patch's execute so that edit is made on the final class and never overwritten.
+    finalize {
         val zoomToMethods = mutableSetOf<String>()
         classDefForEach { classDef ->
             val logsZoomTo = classDef.methods.any { method ->

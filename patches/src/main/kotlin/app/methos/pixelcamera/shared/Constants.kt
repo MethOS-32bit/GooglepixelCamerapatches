@@ -20,4 +20,17 @@ object Constants {
             AppTarget(version = null, isExperimental = true),
         ),
     )
+
+    /**
+     * Only Pixel Camera 11.1.040.982810059.19. For the patches ported from the
+     * Akshayykadam/Pixel-Camera bundle, which name the app's obfuscated classes directly
+     * (Lksf;, Lvku;, ...) and replace whole classes, so they can't work on another release.
+     */
+    val COMPATIBILITY_PIXEL_CAMERA_11_1 = Compatibility(
+        name = "Pixel Camera",
+        packageName = PIXEL_CAMERA_PACKAGE,
+        apkFileType = ApkFileType.APK,
+        appIconColor = 0x1A73E8,
+        targets = listOf(AppTarget(version = "11.1.040.982810059.19")),
+    )
 }

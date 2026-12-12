@@ -87,10 +87,11 @@ Tapping the 1× zoom button again while on the main camera steps through three f
 It is on whenever the patch is applied; there is no settings switch. To turn it off, patch again
 without it.
 
-It replaces the "1x Focal Length Cycling" setting of the
-[Akshayykadam/Pixel-Camera](https://github.com/Akshayykadam/Pixel-Camera) bundle, which is part of
-that bundle's "10x Viewfinder Quick Zoom" patch. This patch does not read that setting, and still
-works when both are applied.
+It replaces the "1x Focal Length Cycling" setting of the "10x Viewfinder Quick Zoom" patch (see
+[Patches ported from Akshayykadam/Pixel-Camera](#patches-ported-from-akshayykadampixel-camera)).
+This patch does not read that setting, and works when both are applied: that patch replaces the
+zoom button class this one edits, so this one makes its edit in Morphe's finalize step, after
+every patch has run.
 
 #### How it works
 
@@ -245,6 +246,69 @@ behind and the memory buffer fills, frames are skipped rather than slowing the s
 camera uses its own Camera2 session, so Pixel Camera's HDR+ processing, Looks and other effects
 are not applied to burst photos.
 
+## Patches ported from Akshayykadam/Pixel-Camera
+
+These 13 patches come from the Morphe patches of
+[Akshayykadam/Pixel-Camera](https://github.com/Akshayykadam/Pixel-Camera) (GPLv3, by Akshay
+Kadam), at upstream commit `c8aadb6` (December 2026). That is the v1.1.4 patch set plus the fixes
+made upstream after the v1.1.4 release, such as preserving the Look chosen at capture, the stock
+60 fps video session on the Pixel 10, the 60 fps fallback, smoother video zoom, faster selfie
+shutter and Android 16 support.
+
+They work only on Pixel Camera **11.1.040.982810059.19**: they name the app's obfuscated classes
+directly and replace some whole classes. Remove the Akshayykadam/Pixel-Camera bundle from Morphe
+before using this one, or every patch below would be applied twice.
+
+| Patch | What it does |
+|---|---|
+| Camera Looks Backport | The 10 Pixel 11 Camera Looks (four base styles, six creative presets), with live preview and the Look kept on the saved photo. |
+| Viewfinder Quick Access Controls | Customisable left and right quick access slots, EV sliders, mode-aware sync. |
+| 10x Viewfinder Quick Zoom | A 10x zoom button on Pro Pixels, 1x focal length cycling and focal length memory. |
+| Permanent Portrait Mode Fix | Monocular depth portrait processing on all cameras (fixes total blur on the front camera and flat rear portraits). |
+| Pixel 10 Photo Saving Fix | Fixes 12 MP photos not saving on the Pixel 10 (flare removal, Eclipse AE, binned RAW sizes). |
+| Pixel Camera Creator Suite | Teleprompter, audio level meter and framing guides. |
+| Pro Manual Controls | Manual focus with focus peaking, shutter speed and ISO. |
+| Pro Image Quality & Denoise Tuning | JPEG quality and noise reduction settings, and photo timestamp settings. |
+| Max Display Brightness | Full screen brightness in the viewfinder, with a setting. |
+| 4K 60 FPS 10-bit HDR & Log Video | 10-bit HDR and Log video where supported; the stock video session on the Pixel 10. |
+| AV1 Video Hardware Encoding | AV1 recording on supported phones, with HEVC for 10-bit HDR. |
+| Seamless Video Lens Switching & Zoom Smoothing | Smoother video zoom button transitions. |
+| Pixel Camera Clone (Non-Root) | Installs as `com.google.android.GoogleCamera.morphe`, next to the stock camera. |
+
+Upstream's documentation, research and issue tracker are in its repository.
+
+### Changes from upstream
+
+- **Camera Looks Backport failed to patch.** Since upstream commit `07e6835`, the hook that adds
+  the Look to each frame's metadata was also used for the frame listener (`jii.is`). It was
+  written for the still capture method: it reads the shot request from `v2` and needs registers
+  v0–v15. In `jii.is` the first vector is in `v25`, so the patch stopped with "Check failed" on
+  stock 11.1, and every patch that depends on Camera Looks failed with it. The frame listener now
+  gets the v1.1.4 version of the hook, which works with any register.
+- **Whole-class replacement** (10x zoom, Quick Access, Portrait) used reflection into Morphe
+  patcher 1.8 internals and did nothing, without an error, when that failed. It now uses the
+  public patcher API and fails the patch if a class is missing. It also no longer leaves separate
+  copies of each method in the class's method lists, so patches that edit a replaced class
+  afterwards keep their changes.
+- **Runtime code merged once.** Upstream merged `TomteInitHelper.dex` once per selected patch.
+  It is now merged by one shared patch.
+- **Version locked** to 11.1.040.982810059.19 in Morphe, so Morphe doesn't offer the patches for
+  other versions.
+- **Working with this repository's patches.** "Quick access save and erase buttons" and "1x focal
+  length cycling" edit classes that "Viewfinder Quick Access Controls" and "10x Viewfinder Quick
+  Zoom" replace. Morphe runs patches in name order, so the replacement could undo the edit. Those
+  two patches now make their edits in Morphe's finalize step, after every patch has run.
+
+### What is bundled
+
+Upstream's prebuilt runtime code is bundled as is, in `patches/src/main/resources/kadam/`:
+`TomteInitHelper.dex` (the `com.google.android.patch.cameralooks` helpers; sources in upstream's
+`smali_patches` and `java_patches`) and the replacement classes in `PortraitControllers.dex`,
+`QuickAccessControllers.dex` and `ZoomControllers.dex`. `TomteInitHelper.dex` contains ProPatcher's
+native library (source in upstream's `jni/propatcher`), which it unpacks into the app's private
+code cache and loads. Its only network use is downloading Google's Camera Looks sample images from
+`www.gstatic.com`.
+
 ## Building
 
 Requires JDK 17+. No Android SDK is needed.
@@ -280,3 +344,9 @@ are not built.
 ## License
 
 GPLv3. See [LICENSE](LICENSE).
+
+The patches in `patches/src/main/kotlin/app/methos/pixelcamera/kadam/` and the files in
+`patches/src/main/resources/kadam/` are from
+[Akshayykadam/Pixel-Camera](https://github.com/Akshayykadam/Pixel-Camera), Copyright Akshay
+Kadam, GPLv3, with the changes listed in
+[Changes from upstream](#changes-from-upstream).

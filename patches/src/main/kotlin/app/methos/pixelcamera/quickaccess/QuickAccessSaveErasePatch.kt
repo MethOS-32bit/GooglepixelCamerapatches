@@ -55,7 +55,10 @@ val quickAccessSaveErasePatch = bytecodePatch(
     compatibleWith(COMPATIBILITY_PIXEL_CAMERA)
     dependsOn(sharedExtensionPatch)
 
-    execute {
+    // finalize, not execute: the "Viewfinder Quick Access Controls" / "10x Viewfinder Quick Zoom"
+    // patches (ported from Akshayykadam/Pixel-Camera) replace whole classes this patch edits. Run
+    // after every patch's execute so that edit is made on the final class and never overwritten.
+    finalize {
         val controller = findQuickAccessController()
         implementQuickAccessHost(controller)
         hookPanelLifecycle(controller)
