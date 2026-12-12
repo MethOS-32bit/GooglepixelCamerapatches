@@ -162,7 +162,24 @@ private fun BytecodePatchContext.implementQuickAccessHost(controller: QuickAcces
     clazz.interfaces.add(HOST)
     val public = AccessFlags.PUBLIC.value or AccessFlags.FINAL.value
 
+    val visible = findPanelVisibleFlag(clazz, controller)
     // Registers: locals first, then this, then parameters.
+    clazz.addMethod(
+        "morpheIsPanelVisible", emptyList(), "Z", public, registers = 3,
+        """
+            iget-object v0, v2, ${visible.stateHolder}
+            invoke-virtual {v0}, ${visible.getter}
+            move-result-object v0
+            instance-of v1, v0, ${visible.stateType}
+            if-eqz v1, :not_visible
+            check-cast v0, ${visible.stateType}
+            iget-boolean v1, v0, ${visible.flag}
+            return v1
+            :not_visible
+            const/4 v1, 0x0
+            return v1
+        """,
+    )
     clazz.addMethod(
         "morpheQuickAccessView", emptyList(), "Landroid/view/View;", public, registers = 2,
         """
@@ -273,6 +290,55 @@ private fun BytecodePatchContext.hookPanelLifecycle(controller: QuickAccessContr
             invoke("invoke-static", listOf(thisRegister), "$PRESETS->onPanelHidden(Ljava/lang/Object;)V"),
         )
     }
+}
+
+/** Where the app keeps the panel's state and its "visible" flag. */
+private class PanelVisibleFlag(
+    /** The controller's state holder field (a StateFlow-like holder). */
+    val stateHolder: FieldReference,
+    /** The holder's current value getter: ()Ljava/lang/Object;. */
+    val getter: MethodReference,
+    /** QuickAccessControllerState. */
+    val stateType: String,
+    /** QuickAccessControllerState.visible. */
+    val flag: FieldReference,
+)
+
+/**
+ * The hide method reads the controller's state holder, casts its value to
+ * QuickAccessControllerState and writes a copy with visible = false. The visible flag is the
+ * boolean field that the state's toString prints after ", visible=".
+ */
+private fun BytecodePatchContext.findPanelVisibleFlag(controllerClass: ClassDef, controller: QuickAccessController): PanelVisibleFlag {
+    // classDefByStrings matches whole strings; the class name's string also holds the first field name.
+    val stateClass = classDefByStrings(", visible=").singleOrNull { classDef ->
+        classDef.methods.any { it.name == "toString" && it.constStrings().any { s -> s.startsWith("QuickAccessControllerState(") } }
+    } ?: throw PatchException("Could not find the Quick access panel state")
+
+    val toString = stateClass.methods.first { it.name == "toString" && it.parameterTypes.isEmpty() }.instructionList()!!
+    val label = toString.indexOfFirst { it.stringRef() == ", visible=" }
+    if (label < 0) throw PatchException("Could not find the Quick access panel visible flag")
+    val flag = toString.drop(label).firstOrNull {
+        it.opcode == Opcode.IGET_BOOLEAN && it.fieldRef()?.definingClass == stateClass.type
+    }?.fieldRef() ?: throw PatchException("Could not find the Quick access panel visible flag")
+
+    val hide = findPanelHideMethod(controllerClass, controller).instructionList()!!
+    val cast = hide.indexOfFirst {
+        it.opcode == Opcode.CHECK_CAST &&
+            (it as com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction).reference.toString() == stateClass.type
+    }
+    if (cast < 0) throw PatchException("Could not find where the Quick access panel state is read")
+    val getterIndex = (cast - 1 downTo 0).firstOrNull { i ->
+        val ref = hide[i].methodRef()
+        ref != null && ref.parameterTypes.isEmpty() && ref.returnType == "Ljava/lang/Object;"
+    } ?: throw PatchException("Could not find the Quick access panel state getter")
+    val holder = (getterIndex - 1 downTo 0).firstNotNullOfOrNull { i ->
+        hide[i].takeIf { it.opcode == Opcode.IGET_OBJECT }?.fieldRef()?.takeIf { it.definingClass == controller.type }
+    } ?: throw PatchException("Could not find the Quick access panel state holder")
+    val getter = hide[getterIndex].methodRef()!!
+    if (getter.definingClass != holder.type) throw PatchException("Unexpected Quick access panel state getter")
+
+    return PanelVisibleFlag(holder, getter, stateClass.type, flag)
 }
 
 /** The no-argument method that closes the panel scope and clears it. */

@@ -45,6 +45,10 @@ public final class QuickAccessPresets {
     private static final int ANDROID_CONTENT_ID = 0x01020002; // android.R.id.content
     private static final int BUTTON_SIZE_DP = 44;
     private static final int BUTTON_MARGIN_DP = 16;
+    /** How far below the panel's bottom corners the buttons sit, clear of the sliders. */
+    private static final int BUTTON_OFFSET_DP = 40;
+    /** How often the buttons check that the panel is still open while they show. */
+    private static final long VISIBILITY_CHECK_MS = 150;
 
     private static final WeakHashMap<Object, HostState> HOSTS = new WeakHashMap<Object, HostState>();
     private static Context appContext;
@@ -63,6 +67,8 @@ public final class QuickAccessPresets {
         WeakReference<View> hostView = new WeakReference<View>(null);
         View saveButton;
         View eraseButton;
+        /** Hides the buttons once the panel closes, however it was closed. */
+        Runnable visibilityCheck;
     }
 
     // region Setting
@@ -135,7 +141,19 @@ public final class QuickAccessPresets {
 
     /** Whether [host]'s panel is open. */
     public static boolean isPanelShown(Object host) {
-        return host != null && state(host).shown;
+        return host != null && state(host).shown && isPanelVisible(host);
+    }
+
+    /**
+     * The app's own "visible" flag. Several app paths close the panel by writing its state
+     * directly, without the hide method that onPanelHidden hooks, so this is the source of truth.
+     */
+    private static boolean isPanelVisible(Object host) {
+        try {
+            return ((QuickAccessHost) host).morpheIsPanelVisible();
+        } catch (Throwable t) {
+            return state(host).shown;
+        }
     }
 
     /** Keys of the controls on [host]'s panel, in panel order (left side, then right side). */
@@ -205,6 +223,7 @@ public final class QuickAccessPresets {
             @Override
             public void run() {
                 try {
+                    if (state.shown && !isPanelVisible(host)) state.shown = false;
                     boolean visible = state.shown && areButtonsEnabled();
                     if (visible && !attachButtons(host, state, hostView)) return;
                     if (state.saveButton == null) return;
@@ -215,12 +234,35 @@ public final class QuickAccessPresets {
                         layoutButtons(state);
                         state.saveButton.bringToFront();
                         state.eraseButton.bringToFront();
+                        watchVisibility(host, state, hostView);
                     }
                 } catch (Throwable t) {
                     Log.w(TAG, "updateButtons failed", t);
                 }
             }
         });
+    }
+
+    /** While the buttons show, hides them as soon as the panel is no longer open. */
+    private static void watchVisibility(final QuickAccessHost host, final HostState state, final View hostView) {
+        if (state.visibilityCheck != null) hostView.removeCallbacks(state.visibilityCheck);
+        state.visibilityCheck = new Runnable() {
+            @Override
+            public void run() {
+                if (state.visibilityCheck != this) return;
+                if (state.shown && isPanelVisible(host) && hostView.isAttachedToWindow()) {
+                    hostView.postDelayed(this, VISIBILITY_CHECK_MS);
+                    return;
+                }
+                state.visibilityCheck = null;
+                state.shown = false;
+                if (state.saveButton != null) {
+                    state.saveButton.setVisibility(View.GONE);
+                    state.eraseButton.setVisibility(View.GONE);
+                }
+            }
+        };
+        hostView.postDelayed(state.visibilityCheck, VISIBILITY_CHECK_MS);
     }
 
     /** Adds the buttons to the window content above the panel. Returns false if that is not possible. */
@@ -272,7 +314,7 @@ public final class QuickAccessPresets {
         return button;
     }
 
-    /** Erase in the bottom-left corner and save in the bottom-right corner of the panel. */
+    /** Erase below the bottom-left corner and save below the bottom-right corner of the panel. */
     private static void layoutButtons(HostState state) {
         View hostView = state.hostView.get();
         if (hostView == null || state.saveButton == null) return;
@@ -288,7 +330,9 @@ public final class QuickAccessPresets {
 
         int size = dp(hostView, BUTTON_SIZE_DP);
         int margin = dp(hostView, BUTTON_MARGIN_DP);
-        int y = top + hostView.getHeight() - margin - size;
+        int y = top + hostView.getHeight() - margin - size + dp(hostView, BUTTON_OFFSET_DP);
+        // Stay on screen.
+        y = Math.min(y, root.getHeight() - margin - size);
 
         place(state.eraseButton, left + margin, y);
         place(state.saveButton, left + hostView.getWidth() - margin - size, y);
