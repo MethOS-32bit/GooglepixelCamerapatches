@@ -43,6 +43,7 @@ final class MagnifierView extends View {
 
     private Bitmap frame;
     private String label = "";
+    private String status;
 
     /** While true, touches go to the views below (used to pass a tap through to the viewfinder). */
     boolean passThrough;
@@ -81,6 +82,13 @@ final class MagnifierView extends View {
         invalidate();
     }
 
+    /** A message shown in the magnifier while it has no frame, or null. */
+    void setStatus(String status) {
+        if (status == null ? this.status == null : status.equals(this.status)) return;
+        this.status = status;
+        invalidate();
+    }
+
     void setLabel(String label) {
         this.label = label;
         invalidate();
@@ -103,6 +111,7 @@ final class MagnifierView extends View {
             canvas.drawBitmap(current, source, destination, framePaint);
         } else {
             canvas.drawCircle(radius, radius, radius, emptyPaint);
+            if (status != null) canvas.drawText(status, radius, radius - 14f * density, textPaint);
         }
         canvas.restore();
 

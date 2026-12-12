@@ -128,6 +128,10 @@ public final class FocusMagnifier {
         private Bitmap back;
         private final Rect sourceRect = new Rect();
         private final int[] location = new int[2];
+        /** Surfaces that gave only empty (fully transparent) frames: overlays, not the viewfinder. */
+        private final java.util.WeakHashMap<SurfaceView, Boolean> rejected = new java.util.WeakHashMap<>();
+        private int emptyFrames;
+        private int failedCopies;
 
         private final Runnable tick = new Runnable() {
             @Override
@@ -141,6 +145,9 @@ public final class FocusMagnifier {
         }
 
         void resume() {
+            rejected.clear();
+            emptyFrames = 0;
+            failedCopies = 0;
             attachButton();
             if (MagnifierSettings.isEnabled()) {
                 if (attach()) view.setLabel(MagnifierSettings.magnificationLabel());
@@ -369,10 +376,23 @@ public final class FocusMagnifier {
                             @Override
                             public void onPixelCopyFinished(int copyResult) {
                                 copying = false;
-                                if (copyResult == PixelCopy.SUCCESS && view != null) {
+                                if (view == null) return;
+                                if (copyResult == PixelCopy.SUCCESS && isEmpty(target)) {
+                                    // A transparent overlay surface, not the camera preview: try another.
+                                    if (++emptyFrames >= 3) rejectViewfinder();
+                                } else if (copyResult == PixelCopy.SUCCESS) {
+                                    emptyFrames = 0;
+                                    failedCopies = 0;
                                     back = front;
                                     front = target;
                                     view.setFrame(front);
+                                    view.setStatus(null);
+                                } else {
+                                    Log.w(TAG, "PixelCopy failed: " + copyResult);
+                                    if (++failedCopies >= 10) {
+                                        view.setFrame(null);
+                                        view.setStatus("Can't read the preview (" + copyResult + ")");
+                                    }
                                 }
                                 if (running) main.postDelayed(tick, copyResult == PixelCopy.SUCCESS ? FRAME_INTERVAL_MS : FIND_RETRY_MS);
                             }
@@ -431,15 +451,54 @@ public final class FocusMagnifier {
             return true;
         }
 
-        /** The viewfinder: the largest visible SurfaceView of the app's own. */
+        /** True if the frame is fully transparent at its centre and four other points. */
+        private boolean isEmpty(Bitmap frame) {
+            int w = frame.getWidth();
+            int h = frame.getHeight();
+            int[][] points = {{w / 2, h / 2}, {w / 4, h / 4}, {3 * w / 4, h / 4}, {w / 4, 3 * h / 4}, {3 * w / 4, 3 * h / 4}};
+            for (int[] point : points) {
+                if ((frame.getPixel(point[0], point[1]) >>> 24) != 0) return false;
+            }
+            return true;
+        }
+
+        /** The current surface isn't the camera preview: never use it again here and look for another. */
+        private void rejectViewfinder() {
+            if (viewfinder != null) {
+                Log.i(TAG, "Not the viewfinder: " + viewfinder.getClass().getName());
+                rejected.put(viewfinder, Boolean.TRUE);
+            }
+            viewfinder = null;
+            emptyFrames = 0;
+            failedCopies = 0;
+            front = null;
+            if (view != null) {
+                view.setFrame(null);
+                if (findViewfinder() == null) view.setStatus("Can't read the preview");
+            }
+        }
+
+        /**
+         * The viewfinder: the largest visible SurfaceView of the app's own, leaving out the face box
+         * overlay (also a SurfaceView, transparent and covering the screen) and any surface that gave
+         * only empty frames.
+         */
         private SurfaceView findViewfinder() {
             View content = activity.findViewById(ANDROID_CONTENT_ID);
             if (content == null) return null;
             return largestSurface(content.getRootView(), null);
         }
 
+        private boolean isOverlay(View view) {
+            for (Class<?> c = view.getClass(); c != null && c != SurfaceView.class; c = c.getSuperclass()) {
+                String name = c.getName();
+                if (name.startsWith("app.methos.") || name.contains("FaceView") || name.contains(".faceboxes.")) return true;
+            }
+            return false;
+        }
+
         private SurfaceView largestSurface(View view, SurfaceView best) {
-            if (view instanceof SurfaceView && view.isShown() && !view.getClass().getName().startsWith("app.methos.")) {
+            if (view instanceof SurfaceView && view.isShown() && !rejected.containsKey(view) && !isOverlay(view)) {
                 SurfaceView surface = (SurfaceView) view;
                 long area = (long) surface.getWidth() * surface.getHeight();
                 long bestArea = best == null ? 0 : (long) best.getWidth() * best.getHeight();
