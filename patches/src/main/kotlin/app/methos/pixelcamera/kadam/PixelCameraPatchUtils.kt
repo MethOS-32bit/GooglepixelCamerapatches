@@ -801,7 +801,7 @@ object PixelCameraPatchUtils {
     fun injectMaxBrightnessPreferences(context: ResourcePatchContext) {
         // 1. Inject strings into strings.xml
         try {
-            val stringsFile = context.get("res/values/strings.xml", false)
+            val stringsFile = context.get("res/values/strings.xml", true)
             if (stringsFile.exists()) {
                 var content = stringsFile.readText(Charsets.UTF_8)
                 if (!content.contains("pref_camera_max_brightness_title")) {
@@ -817,7 +817,7 @@ object PixelCameraPatchUtils {
 
         // 2. Inject toggle into camera_gm3_preferences.xml
         try {
-            val gm3File = context.get("res/xml/camera_gm3_preferences.xml", false)
+            val gm3File = context.get("res/xml/camera_gm3_preferences.xml", true)
             if (gm3File.exists()) {
                 var content = gm3File.readText(Charsets.UTF_8)
                 val gm3Pref = """
@@ -865,7 +865,7 @@ object PixelCameraPatchUtils {
 
         // 3. Inject toggle into camera_preferences.xml
         try {
-            val camPrefFile = context.get("res/xml/camera_preferences.xml", false)
+            val camPrefFile = context.get("res/xml/camera_preferences.xml", true)
             if (camPrefFile.exists()) {
                 var content = camPrefFile.readText(Charsets.UTF_8)
                 val camPref = """
@@ -921,7 +921,7 @@ object PixelCameraPatchUtils {
     fun injectImageQualityPreferences(context: ResourcePatchContext) {
         // 1. Inject strings into strings.xml
         try {
-            val stringsFile = context.get("res/values/strings.xml", false)
+            val stringsFile = context.get("res/values/strings.xml", true)
             if (stringsFile.exists()) {
                 var content = stringsFile.readText(Charsets.UTF_8)
                 val qualityStrings = """
@@ -1021,7 +1021,7 @@ object PixelCameraPatchUtils {
 
         // 2. Inject arrays into arrays.xml
         try {
-            val arraysFile = context.get("res/values/arrays.xml", false)
+            val arraysFile = context.get("res/values/arrays.xml", true)
             if (arraysFile.exists()) {
                 var content = arraysFile.readText(Charsets.UTF_8)
                 val arraysToInject = buildString {
@@ -1155,7 +1155,7 @@ object PixelCameraPatchUtils {
 
         // 3. Inject preference list into camera_gm3_preferences.xml
         try {
-            val gm3File = context.get("res/xml/camera_gm3_preferences.xml", false)
+            val gm3File = context.get("res/xml/camera_gm3_preferences.xml", true)
             if (gm3File.exists()) {
                 var content = gm3File.readText(Charsets.UTF_8)
                 if (!content.contains("pref_category_advanced_settings")) {
@@ -1215,7 +1215,7 @@ object PixelCameraPatchUtils {
 
         // 4. Inject preference list into camera_preferences.xml
         try {
-            val camPrefFile = context.get("res/xml/camera_preferences.xml", false)
+            val camPrefFile = context.get("res/xml/camera_preferences.xml", true)
             if (camPrefFile.exists()) {
                 var content = camPrefFile.readText(Charsets.UTF_8)
                 if (!content.contains("pref_category_advanced_settings")) {
@@ -1275,7 +1275,7 @@ object PixelCameraPatchUtils {
 
         // 5. Remove 48dp bottom margin on AutobahnViewPager in options_bottomsheet_tab.xml
         try {
-            val tabXmlFile = context.get("res/layout/options_bottomsheet_tab.xml", false)
+            val tabXmlFile = context.get("res/layout/options_bottomsheet_tab.xml", true)
             if (tabXmlFile.exists()) {
                 var content = tabXmlFile.readText(Charsets.UTF_8)
                 if (content.contains("android:layout_marginBottom=\"48.0dp\"")) {
@@ -1287,7 +1287,7 @@ object PixelCameraPatchUtils {
     }
 
     fun injectPhotoTimestampPreferences(context: ResourcePatchContext) {
-        val stringsFile = context.get("res/values/strings.xml", false)
+        val stringsFile = context.get("res/values/strings.xml", true)
         if (stringsFile.exists()) {
             val content = stringsFile.readText(Charsets.UTF_8)
             if (!content.contains("name=\"pref_camera_timestamp_title\"")) {
@@ -1303,7 +1303,7 @@ object PixelCameraPatchUtils {
         }
 
         val key = "pref_camera_timestamp_enabled_key"
-        val calendar = context.get("res/drawable/tomte_timestamp_calendar.xml", false)
+        val calendar = context.get("res/drawable/tomte_timestamp_calendar.xml", true)
         calendar.writeText("""
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24"
@@ -1312,8 +1312,8 @@ object PixelCameraPatchUtils {
         android:pathData="M19,4h-1V2h-2v2H8V2H6v2H5c-1.1,0 -2,0.9 -2,2v14c0,1.1 0.9,2 2,2h14c1.1,0 2,-0.9 2,-2V6c0,-1.1 -0.9,-2 -2,-2zM19,20H5V10h14zM19,8H5V6h14zM7,12h4v4H7z"/>
 </vector>
         """.trimIndent() + "\n", Charsets.UTF_8)
-        val timer = context.get("res/drawable/gs_timer_vd_24.xml", false).readText(Charsets.UTF_8)
-        context.get("res/drawable/tomte_timestamp_time.xml", false).writeText(
+        val timer = context.get("res/drawable/gs_timer_vd_24.xml", true).readText(Charsets.UTF_8)
+        context.get("res/drawable/tomte_timestamp_time.xml", true).writeText(
             timer.replaceFirst("<vector ", """<vector android:tint="?android:attr/colorControlNormal" """),
             Charsets.UTF_8,
         )
@@ -1321,7 +1321,7 @@ object PixelCameraPatchUtils {
             Triple("camera_gm3_preferences.xml", "androidx.preference.", "androidx.preference.SwitchPreferenceCompat"),
             Triple("camera_preferences.xml", "", "SwitchPreference"),
         )) {
-            val file = context.get("res/xml/$fileName", false)
+            val file = context.get("res/xml/$fileName", true)
             if (!file.exists()) continue
             val original = file.readText(Charsets.UTF_8)
             if (original.contains("android:key=\"pref_category_photo_timestamp\"")) {
@@ -1496,7 +1496,7 @@ object PixelCameraPatchUtils {
         val appNameRegex = Regex("""<string name="app_name">.*?</string>""")
         for ((dir, label) in langMap) {
             try {
-                val f = context.get("res/$dir/strings.xml", false)
+                val f = context.get("res/$dir/strings.xml", true)
                 if (f.exists()) {
                     var c = f.readText(Charsets.UTF_8)
                     if (c.contains("""<string name="app_name">""")) {

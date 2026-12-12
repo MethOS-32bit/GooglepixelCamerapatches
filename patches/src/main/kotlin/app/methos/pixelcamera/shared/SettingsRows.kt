@@ -32,7 +32,9 @@ fun ResourcePatchContext.addGeneralSettingsRow(
 ) {
     var added = 0
     settingsScreens.forEach { screen ->
-        if (!get(screen.path, false).exists()) return@forEach
+        // copy = true: with on-request decoding (UPM, Morphe 2.8) only that decodes the file; false gives a path
+        // that does not exist yet.
+        if (!get(screen.path, true).exists()) return@forEach
         document(screen.path).use { preferences ->
             if (addRow(preferences, key, tag(screen), configure)) added++
         }

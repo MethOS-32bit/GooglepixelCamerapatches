@@ -166,7 +166,7 @@ val pixelCameraClonePatch = resourcePatch(
         // 8. Enforce immediate immersive full-screen window insets on CameraActivity
         try {
             for (resDir in listOf("res/values", "res/values-v27", "res/values-v28")) {
-                val stylesFile = get("$resDir/styles.xml", false)
+                val stylesFile = get("$resDir/styles.xml", true)
                 if (stylesFile.exists()) {
                     var s = stylesFile.readText(Charsets.UTF_8)
                     val targetTheme = "<style name=\"Theme.Camera\" parent=\"@style/Theme.GoogleMaterial3.Dark.NoActionBar\">"
