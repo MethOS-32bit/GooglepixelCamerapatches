@@ -7,4 +7,9 @@ public final class MotionEvent {
     public int getActionMasked() { throw new RuntimeException(); }
     public float getX() { throw new RuntimeException(); }
     public float getY() { throw new RuntimeException(); }
+    public float getRawX() { throw new RuntimeException(); }
+    public float getRawY() { throw new RuntimeException(); }
+    public long getEventTime() { throw new RuntimeException(); }
+    public static MotionEvent obtain(long downTime, long eventTime, int action, float x, float y, int metaState) { throw new RuntimeException(); }
+    public void recycle() { throw new RuntimeException(); }
 }

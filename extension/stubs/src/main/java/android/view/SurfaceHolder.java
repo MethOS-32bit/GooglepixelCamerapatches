@@ -1,6 +1,7 @@
 package android.view;
 public interface SurfaceHolder {
     Surface getSurface();
+    android.graphics.Rect getSurfaceFrame();
     void addCallback(Callback callback);
     void setFixedSize(int width, int height);
     interface Callback {

@@ -1,5 +1,6 @@
 package android.graphics;
 public class Paint {
+    public void setFilterBitmap(boolean filter) { throw new RuntimeException(); }
     public static final int ANTI_ALIAS_FLAG = 1;
     public Paint(int flags) { throw new RuntimeException(); }
     public void setColor(int color) { throw new RuntimeException(); }

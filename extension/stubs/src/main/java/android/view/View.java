@@ -5,6 +5,13 @@ public class View {
     public static final int INVISIBLE = 4;
     public static final int GONE = 8;
     public int getVisibility() { throw new RuntimeException(); }
+    public float getX() { throw new RuntimeException(); }
+    public float getY() { throw new RuntimeException(); }
+    public void setX(float x) { throw new RuntimeException(); }
+    public void setY(float y) { throw new RuntimeException(); }
+    public boolean isShown() { throw new RuntimeException(); }
+    public void setOnTouchListener(OnTouchListener l) { throw new RuntimeException(); }
+    public interface OnTouchListener { boolean onTouch(View v, MotionEvent event); }
     public int getId() { throw new RuntimeException(); }
     public ViewTreeObserver getViewTreeObserver() { throw new RuntimeException(); }
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) { throw new RuntimeException(); }

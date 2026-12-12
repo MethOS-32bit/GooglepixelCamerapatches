@@ -282,6 +282,25 @@ says so.
 | Quick access controller | Reports itself to the extension when created, and implements `QuickAccessPanel`: open through the controller's own "show for a time" method, close through its hide method. |
 | Settings | A General row opens the extension's Bluetooth remote screen. |
 
+### Focus magnifier
+
+Turn it on in Settings > General > **Focus magnifier**. A round magnifier appears over the
+middle of the viewfinder and shows the area under its centre up close, to check whether it is in
+focus.
+
+- **Drag** the magnifier to check another spot. It stays where you leave it, also the next time
+  the camera opens.
+- **Tap** the magnifier to focus at its centre (the small crosshair).
+- **Magnification**: 2×, 3×, 5× (default), 8× or 10×, shown at the bottom of the magnifier.
+- **Size**: small, medium or large.
+- **Move back to the middle** puts it back in the centre of the viewfinder.
+
+The magnifier copies the area under it from the live preview about 30 times a second (with
+`PixelCopy`, from the viewfinder's own frames, not the screen). It magnifies the preview, so at high
+magnification it shows the preview's pixels rather than the full photo resolution; that is enough
+to see whether the subject is sharp. This patch changes no app code: it adds a startup provider,
+the settings screen and the General row.
+
 ## Patches ported from Akshayykadam/Pixel-Camera
 
 These 13 patches come from the Morphe patches of

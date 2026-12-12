@@ -30,4 +30,5 @@ public class Activity extends Context {
     public Context getApplicationContext() { throw new RuntimeException(); }
     public Object getSystemService(String name) { throw new RuntimeException(); }
     public boolean dispatchKeyEvent(android.view.KeyEvent event) { throw new RuntimeException(); }
+    public boolean dispatchTouchEvent(android.view.MotionEvent event) { throw new RuntimeException(); }
 }

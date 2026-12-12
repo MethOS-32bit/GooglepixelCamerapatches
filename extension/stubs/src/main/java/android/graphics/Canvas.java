@@ -1,5 +1,7 @@
 package android.graphics;
 public class Canvas {
+    public void drawBitmap(Bitmap bitmap, Rect src, RectF dst, Paint paint) { throw new RuntimeException(); }
+    public boolean clipPath(Path path) { throw new RuntimeException(); }
     public void drawCircle(float cx, float cy, float radius, Paint paint) { throw new RuntimeException(); }
     public void drawPath(Path path, Paint paint) { throw new RuntimeException(); }
     public void drawRoundRect(RectF rect, float rx, float ry, Paint paint) { throw new RuntimeException(); }
