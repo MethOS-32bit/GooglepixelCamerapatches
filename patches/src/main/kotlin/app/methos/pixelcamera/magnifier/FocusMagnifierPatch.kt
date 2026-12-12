@@ -15,12 +15,15 @@ import org.w3c.dom.Element
  * Everything runs in the extension (magnifier.FocusMagnifier): a content provider starts it with
  * the app, it adds the loupe to the camera activity when it resumes and copies the magnified area
  * from the viewfinder's SurfaceView with PixelCopy. This patch only adds the provider, the settings
- * screen and a Settings > General row; no app code is changed.
+ * screen and two Settings > General rows (an on/off switch and the settings); no app code is changed.
+ * The extension also adds a button at the top right of the viewfinder that turns it on and off.
  */
 
 private const val EXTENSION_PACKAGE = "app.methos.pixelcamera.extension.magnifier"
 private const val SETTINGS_ACTION = "app.methos.pixelcamera.action.FOCUS_MAGNIFIER_SETTINGS"
 private const val PREFERENCE_KEY = "pref_morphe_focus_magnifier"
+// Read by MagnifierSettings through AppSwitches; the viewfinder button changes it too.
+private const val SWITCH_KEY = "pref_morphe_focus_magnifier_enabled"
 
 private val focusMagnifierResourcePatch = resourcePatch {
     execute {
@@ -56,11 +59,17 @@ private val focusMagnifierResourcePatch = resourcePatch {
         }
 
         addGeneralSettingsRow(PREFERENCE_KEY, tag = { it.preference }) { document ->
-            setAttribute("android:title", "Focus magnifier")
-            setAttribute("android:summary", "A draggable 2× to 10× magnifier over the viewfinder to check focus")
+            setAttribute("android:title", "Focus magnifier settings")
+            setAttribute("android:summary", "Magnification, size and the viewfinder button")
             appendChild(document.createElement("intent").apply {
                 setAttribute("android:action", SETTINGS_ACTION)
             })
+        }
+        // Added after the settings row so that it shows above it.
+        addGeneralSettingsRow(SWITCH_KEY, tag = { it.switch }) {
+            setAttribute("android:title", "Focus magnifier")
+            setAttribute("android:summary", "A draggable 2× to 10× magnifier over the viewfinder to check focus")
+            setAttribute("android:defaultValue", "false")
         }
     }
 }
@@ -68,9 +77,9 @@ private val focusMagnifierResourcePatch = resourcePatch {
 @Suppress("unused")
 val focusMagnifierPatch = bytecodePatch(
     name = "Focus magnifier",
-    description = "Adds Settings > General > Focus magnifier: when it is on, a round magnifier (2× to 10×) " +
-        "over the viewfinder shows the middle up close to check focus. Drag it to check another spot; tap it " +
-        "to focus there.",
+    description = "Adds a focus magnifier, turned on in Settings > General or with a button on the viewfinder: " +
+        "a round magnifier (2× to 10×) over the viewfinder shows the middle up close to check focus. Drag it to " +
+        "check another spot; tap it to focus there.",
 ) {
     compatibleWith(COMPATIBILITY_PIXEL_CAMERA)
     dependsOn(sharedExtensionPatch, focusMagnifierResourcePatch)

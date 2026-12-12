@@ -10,4 +10,5 @@ public abstract class Drawable {
     public final Rect getBounds() { throw new RuntimeException(); }
     public void setBounds(int left, int top, int right, int bottom) { throw new RuntimeException(); }
     public Drawable mutate() { throw new RuntimeException(); }
+    public void invalidateSelf() { throw new RuntimeException(); }
 }

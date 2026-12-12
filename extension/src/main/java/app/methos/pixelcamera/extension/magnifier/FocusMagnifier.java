@@ -15,11 +15,15 @@ import android.view.PixelCopy;
 import android.view.SurfaceView;
 import android.view.View;
 import android.view.ViewGroup;
+import android.content.Intent;
 import android.widget.FrameLayout;
+
+import app.methos.pixelcamera.extension.quickaccess.IconDrawable;
 
 /**
  * Focus magnifier: a round loupe over the viewfinder that shows the area under its centre
- * magnified 2× to 10×, to check focus. It starts in the middle of the viewfinder; drag it anywhere,
+ * magnified 2× to 10×, to check focus. It is turned on and off in Settings > General and with a
+ * button at the top right of the viewfinder (long-press the button for the magnifier settings). It starts in the middle of the viewfinder; drag it anywhere,
  * and it stays there. Tapping it focuses the camera at its centre (the tap goes to the viewfinder,
  * as if the loupe were not there).
  *
@@ -33,6 +37,15 @@ public final class FocusMagnifier {
     private static final int ANDROID_CONTENT_ID = 0x01020002; // android.R.id.content
     private static final long FRAME_INTERVAL_MS = 33;
     private static final long FIND_RETRY_MS = 500;
+    private static final int BUTTON_SIZE_DP = 40;
+    private static final int BUTTON_MARGIN_DP = 14;
+    private static final int BUTTON_ON_COLOR = 0xE61A73E8;
+    private static final int BUTTON_OFF_COLOR = 0x80000000;
+    // Material Symbols "search" (a magnifying glass), 24x24 viewport.
+    private static final String ICON_MAGNIFIER =
+            "M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16" +
+                    "c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5" +
+                    "S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z";
 
     private static Handler main;
     private static Session session;
@@ -48,7 +61,7 @@ public final class FocusMagnifier {
             @Override
             public void onActivityResumed(Activity activity) {
                 try {
-                    if (isCameraActivity(activity) && MagnifierSettings.isEnabled()) {
+                    if (isCameraActivity(activity)) {
                         if (session != null && session.activity != activity) stop();
                         if (session == null) session = new Session(activity);
                         session.resume();
@@ -103,6 +116,10 @@ public final class FocusMagnifier {
     private static final class Session implements MagnifierView.Listener {
         final Activity activity;
         private MagnifierView view;
+        private View button;
+        private IconDrawable buttonIcon;
+        private int buttonX = Integer.MIN_VALUE;
+        private int buttonY = Integer.MIN_VALUE;
         private SurfaceView viewfinder;
         private boolean running;
         private boolean copying;
@@ -124,11 +141,117 @@ public final class FocusMagnifier {
         }
 
         void resume() {
-            if (!attach()) return;
-            view.setLabel(MagnifierSettings.magnificationLabel());
+            attachButton();
+            if (MagnifierSettings.isEnabled()) {
+                if (attach()) view.setLabel(MagnifierSettings.magnificationLabel());
+            } else {
+                removeLoupe();
+            }
             running = true;
             main.removeCallbacks(tick);
             main.post(tick);
+        }
+
+        /** The viewfinder button: turns the magnifier on and off. */
+        private void toggle() {
+            boolean on = !MagnifierSettings.isEnabled();
+            MagnifierSettings.setEnabled(on);
+            if (on) {
+                if (attach()) view.setLabel(MagnifierSettings.magnificationLabel());
+            } else {
+                removeLoupe();
+            }
+            updateButton();
+            main.removeCallbacks(tick);
+            main.post(tick);
+        }
+
+        private void removeLoupe() {
+            if (view != null && view.getParent() instanceof ViewGroup) {
+                ((ViewGroup) view.getParent()).removeView(view);
+            }
+            view = null;
+        }
+
+        private void attachButton() {
+            View content = activity.findViewById(ANDROID_CONTENT_ID);
+            if (!(content instanceof FrameLayout)) return;
+            if (!MagnifierSettings.showButton()) {
+                if (button != null && button.getParent() instanceof ViewGroup) {
+                    ((ViewGroup) button.getParent()).removeView(button);
+                }
+                button = null;
+                return;
+            }
+            if (button != null && button.getParent() == content) {
+                updateButton();
+                return;
+            }
+            int size = Math.round(BUTTON_SIZE_DP * activity.getResources().getDisplayMetrics().density);
+            buttonIcon = new IconDrawable(ICON_MAGNIFIER);
+            button = new View(activity);
+            button.setBackground(buttonIcon);
+            button.setElevation(10f);
+            button.setVisibility(View.INVISIBLE);
+            button.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    toggle();
+                    v.performHapticFeedback(android.view.HapticFeedbackConstants.CONFIRM);
+                }
+            });
+            button.setOnLongClickListener(new View.OnLongClickListener() {
+                @Override
+                public boolean onLongClick(View v) {
+                    try {
+                        activity.startActivity(new Intent(activity, MagnifierSettingsActivity.class));
+                    } catch (Throwable t) {
+                        Log.w(TAG, "Could not open the magnifier settings", t);
+                    }
+                    return true;
+                }
+            });
+            buttonX = Integer.MIN_VALUE;
+            buttonY = Integer.MIN_VALUE;
+            ((FrameLayout) content).addView(button, new FrameLayout.LayoutParams(size, size));
+            updateButton();
+        }
+
+        private void updateButton() {
+            if (button == null) return;
+            boolean on = MagnifierSettings.isEnabled();
+            buttonIcon.setBackgroundColor(on ? BUTTON_ON_COLOR : BUTTON_OFF_COLOR);
+            button.setContentDescription(on ? "Turn off focus magnifier" : "Turn on focus magnifier");
+        }
+
+        /** Keeps the button at the top right corner of the viewfinder, shown only with the viewfinder. */
+        private void placeButton(SurfaceView finder) {
+            if (button == null) return;
+            if (finder == null || !finder.isShown() || finder.getWidth() == 0) {
+                button.setVisibility(View.INVISIBLE);
+                return;
+            }
+            View content = activity.findViewById(ANDROID_CONTENT_ID);
+            if (content == null) return;
+            float density = activity.getResources().getDisplayMetrics().density;
+            int size = Math.round(BUTTON_SIZE_DP * density);
+            int margin = Math.round(BUTTON_MARGIN_DP * density);
+            int[] finderLocation = new int[2];
+            int[] contentLocation = new int[2];
+            finder.getLocationInWindow(finderLocation);
+            content.getLocationInWindow(contentLocation);
+            int x = finderLocation[0] - contentLocation[0] + finder.getWidth() - margin - size;
+            int y = finderLocation[1] - contentLocation[1] + margin;
+            if (x != buttonX || y != buttonY) {
+                buttonX = x;
+                buttonY = y;
+                button.setX(x);
+                button.setY(y);
+            }
+            if (button.getVisibility() != View.VISIBLE) {
+                button.setVisibility(View.VISIBLE);
+                button.bringToFront();
+            }
         }
 
         void pause() {
@@ -138,10 +261,11 @@ public final class FocusMagnifier {
 
         void remove() {
             pause();
-            if (view != null && view.getParent() instanceof ViewGroup) {
-                ((ViewGroup) view.getParent()).removeView(view);
+            removeLoupe();
+            if (button != null && button.getParent() instanceof ViewGroup) {
+                ((ViewGroup) button.getParent()).removeView(button);
             }
-            view = null;
+            button = null;
             viewfinder = null;
         }
 
@@ -208,18 +332,17 @@ public final class FocusMagnifier {
         // region Frames
 
         private void copyNextFrame() {
-            if (!running || view == null) return;
-            if (copying) return;
+            if (!running || copying) return;
             try {
-                if (viewfinder == null || !viewfinder.isAttachedToWindow()) {
-                    viewfinder = findViewfinder();
-                    if (viewfinder == null) {
-                        view.setVisibility(View.INVISIBLE);
-                        main.postDelayed(tick, FIND_RETRY_MS);
-                        return;
-                    }
+                if (viewfinder == null || !viewfinder.isAttachedToWindow()) viewfinder = findViewfinder();
+                placeButton(viewfinder);
+                boolean finderShown = viewfinder != null && viewfinder.isShown() && viewfinder.getWidth() > 0;
+                if (view == null) {
+                    // Magnifier off: only keep the button in place.
+                    main.postDelayed(tick, FIND_RETRY_MS);
+                    return;
                 }
-                if (!viewfinder.isShown() || viewfinder.getWidth() == 0) {
+                if (!finderShown) {
                     view.setVisibility(View.INVISIBLE);
                     main.postDelayed(tick, FIND_RETRY_MS);
                     return;

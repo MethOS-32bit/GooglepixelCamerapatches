@@ -9,7 +9,7 @@ import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
 
 /** A round translucent button background with a 24x24 Material icon path drawn in white. */
-final class IconDrawable extends Drawable {
+public final class IconDrawable extends Drawable {
     private static final float VIEWPORT = 24f;
     private static final float ICON_FRACTION = 0.55f;
 
@@ -17,10 +17,16 @@ final class IconDrawable extends Drawable {
     private final Paint foreground = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path icon;
 
-    IconDrawable(String svgPath) {
+    public IconDrawable(String svgPath) {
         background.setColor(0x80000000);
         foreground.setColor(0xFFFFFFFF);
         icon = SvgPath.parse(svgPath);
+    }
+
+    /** Changes the round background, for example to show that a toggle is on. */
+    public void setBackgroundColor(int color) {
+        background.setColor(color);
+        invalidateSelf();
     }
 
     @Override

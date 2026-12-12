@@ -10,10 +10,18 @@ import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 
-/** Focus magnifier settings, opened from Settings > General > Focus magnifier. */
+/** Focus magnifier settings, opened from Settings > General > Focus magnifier settings, or by long-pressing the viewfinder button. */
 public final class MagnifierSettingsActivity extends Activity {
     private interface Choice {
         String next();
+    }
+
+    private Switch enabledSwitch;
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (enabledSwitch != null) enabledSwitch.setChecked(MagnifierSettings.isEnabled());
     }
 
     @Override
@@ -41,11 +49,26 @@ public final class MagnifierSettingsActivity extends Activity {
             }
         });
         list.addView(enabled);
+        enabledSwitch = enabled;
+
+        Switch button = new Switch(this);
+        button.setText("Show button on the viewfinder");
+        button.setTextSize(17);
+        button.setPadding(0, padding / 2, 0, 0);
+        button.setChecked(MagnifierSettings.showButton());
+        button.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
+            @Override
+            public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
+                MagnifierSettings.setShowButton(isChecked);
+            }
+        });
+        list.addView(button);
 
         TextView hint = new TextView(this);
         hint.setText("A round magnifier over the viewfinder shows the area under its centre up close, so " +
                 "you can see whether it is in focus. It starts in the middle of the viewfinder: drag it to " +
-                "check another spot, and tap it to focus there.\n\nIt magnifies the live preview, so at high " +
+                "check another spot, and tap it to focus there.\n\nThe magnifier button at the top right of the " +
+                "viewfinder turns it on and off; long-press the button to open these settings.\n\nIt magnifies the live preview, so at high " +
                 "magnification you see the preview's own pixels rather than the full photo detail.");
         hint.setTextSize(14);
         hint.setPadding(0, padding, 0, padding / 2);

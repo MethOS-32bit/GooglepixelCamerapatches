@@ -4,11 +4,15 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.util.Log;
 
+import app.methos.pixelcamera.extension.settings.AppSwitches;
+
 /** Focus magnifier settings: on or off, magnification, size, and where it was last left. */
 public final class MagnifierSettings {
     private static final String TAG = "MorpheMagnifier";
     private static final String PREFS_NAME = "morphe_focus_magnifier";
-    private static final String KEY_ENABLED = "enabled";
+    /** The Settings > General switch (saved by the app; the viewfinder button changes it too). */
+    public static final String SWITCH_KEY = "pref_morphe_focus_magnifier_enabled";
+    private static final String KEY_BUTTON = "show_button";
     private static final String KEY_MAGNIFICATION = "magnification";
     private static final String KEY_SIZE = "size_dp";
     private static final String KEY_CENTER_X = "center_x";
@@ -26,13 +30,22 @@ public final class MagnifierSettings {
     }
 
     public static boolean isEnabled() {
-        SharedPreferences prefs = prefs();
-        return prefs != null && prefs.getBoolean(KEY_ENABLED, false);
+        return AppSwitches.get(SWITCH_KEY, false);
     }
 
     static void setEnabled(boolean enabled) {
+        AppSwitches.set(SWITCH_KEY, enabled);
+    }
+
+    /** Whether the viewfinder shows the button that turns the magnifier on and off. */
+    static boolean showButton() {
         SharedPreferences prefs = prefs();
-        if (prefs != null) prefs.edit().putBoolean(KEY_ENABLED, enabled).apply();
+        return prefs == null || prefs.getBoolean(KEY_BUTTON, true);
+    }
+
+    static void setShowButton(boolean show) {
+        SharedPreferences prefs = prefs();
+        if (prefs != null) prefs.edit().putBoolean(KEY_BUTTON, show).apply();
     }
 
     static int magnification() {

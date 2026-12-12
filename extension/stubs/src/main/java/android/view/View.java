@@ -11,6 +11,8 @@ public class View {
     public void setY(float y) { throw new RuntimeException(); }
     public boolean isShown() { throw new RuntimeException(); }
     public void setOnTouchListener(OnTouchListener l) { throw new RuntimeException(); }
+    public void setOnLongClickListener(OnLongClickListener l) { throw new RuntimeException(); }
+    public interface OnLongClickListener { boolean onLongClick(View v); }
     public interface OnTouchListener { boolean onTouch(View v, MotionEvent event); }
     public int getId() { throw new RuntimeException(); }
     public ViewTreeObserver getViewTreeObserver() { throw new RuntimeException(); }
