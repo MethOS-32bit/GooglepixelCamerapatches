@@ -4,6 +4,9 @@ import android.app.Activity;
 import android.app.Application;
 import android.content.Context;
 import android.graphics.Bitmap;
+import android.graphics.ColorSpace;
+import android.graphics.Matrix;
+import android.hardware.HardwareBuffer;
 import android.graphics.Rect;
 import android.os.Bundle;
 import android.os.Handler;
@@ -37,6 +40,9 @@ public final class FocusMagnifier {
     private static final int ANDROID_CONTENT_ID = 0x01020002; // android.R.id.content
     private static final long FRAME_INTERVAL_MS = 33;
     private static final long FIND_RETRY_MS = 500;
+    /** Viewfinder frames from the app's buffer flinger newer than this are used instead of PixelCopy. */
+    private static final long FRAME_FRESH_MS = 600;
+    private static final long FRAME_MIN_INTERVAL_MS = 20;
     private static final int BUTTON_SIZE_DP = 40;
     private static final int BUTTON_MARGIN_DP = 14;
     private static final int BUTTON_ON_COLOR = 0xE61A73E8;
@@ -101,6 +107,86 @@ public final class FocusMagnifier {
         });
     }
 
+    // region Viewfinder frames from the app
+
+    /** One preview frame as Pixel Camera showed it: the buffer, the part of it shown, and where. */
+    static final class ViewfinderFrame {
+        final Bitmap bitmap;
+        final int bufferWidth;
+        final int bufferHeight;
+        final Rect crop;
+        final Rect destination;
+        final int transform;
+        final long time;
+
+        ViewfinderFrame(Bitmap bitmap, int bufferWidth, int bufferHeight, Rect crop, Rect destination, int transform,
+                        long time) {
+            this.bitmap = bitmap;
+            this.bufferWidth = bufferWidth;
+            this.bufferHeight = bufferHeight;
+            this.crop = crop;
+            this.destination = destination;
+            this.transform = transform;
+            this.time = time;
+        }
+    }
+
+    /** True while a magnifier is showing, so frames are only kept then. */
+    private static volatile boolean wantFrames;
+    private static volatile ViewfinderFrame latestFrame;
+    private static volatile String frameError;
+    private static boolean loggedFrame;
+
+    /**
+     * Called by the patched app for each viewfinder frame, on its viewfinder thread, before it shows the
+     * frame (SurfaceControlBufferFlinger). Wraps the buffer as a hardware bitmap: no copy, the bitmap
+     * shares the buffer.
+     */
+    public static void onViewfinderBuffer(HardwareBuffer buffer, Rect crop, Rect destination, int transform,
+                                          int dataspace) {
+        if (!wantFrames || buffer == null) return;
+        try {
+            long now = SystemClock.uptimeMillis();
+            ViewfinderFrame last = latestFrame;
+            if (last != null && now - last.time < FRAME_MIN_INTERVAL_MS) return;
+            if (buffer.isClosed()) return;
+            Bitmap bitmap = null;
+            if (dataspace != 0) {
+                try {
+                    ColorSpace colorSpace = ColorSpace.getFromDataSpace(dataspace);
+                    if (colorSpace != null) bitmap = Bitmap.wrapHardwareBuffer(buffer, colorSpace);
+                } catch (Throwable ignored) {
+                    // Not a colour space Bitmap supports: use sRGB below.
+                }
+            }
+            if (bitmap == null) bitmap = Bitmap.wrapHardwareBuffer(buffer, null);
+            if (bitmap == null) {
+                frameError = "format " + buffer.getFormat();
+                return;
+            }
+            int width = buffer.getWidth();
+            int height = buffer.getHeight();
+            Rect cropCopy = crop == null || crop.isEmpty() ? new Rect(0, 0, width, height)
+                    : new Rect(crop.left, crop.top, crop.right, crop.bottom);
+            Rect destinationCopy = destination == null || destination.isEmpty() ? null
+                    : new Rect(destination.left, destination.top, destination.right, destination.bottom);
+            if (!loggedFrame) {
+                loggedFrame = true;
+                Log.i(TAG, "Viewfinder frame " + width + "x" + height + " format " + buffer.getFormat()
+                        + " crop " + cropCopy.left + "," + cropCopy.top + "," + cropCopy.right + "," + cropCopy.bottom
+                        + " destination " + (destinationCopy == null ? "none" : destinationCopy.left + "," + destinationCopy.top
+                        + "," + destinationCopy.right + "," + destinationCopy.bottom)
+                        + " transform " + transform + " dataspace " + dataspace);
+            }
+            latestFrame = new ViewfinderFrame(bitmap, width, height, cropCopy, destinationCopy, transform & 7, now);
+            frameError = null;
+        } catch (Throwable t) {
+            frameError = t.getClass().getSimpleName();
+        }
+    }
+
+    // endregion
+
     private static void stop() {
         if (session != null) session.remove();
         session = null;
@@ -129,6 +215,9 @@ public final class FocusMagnifier {
         private final Rect sourceRect = new Rect();
         private final int[] location = new int[2];
         /** Surfaces that gave only empty (fully transparent) frames: overlays, not the viewfinder. */
+        private final Matrix frameMatrix = new Matrix();
+        private final float[] matrixSource = new float[6];
+        private final float[] matrixTarget = new float[6];
         private final java.util.WeakHashMap<SurfaceView, Boolean> rejected = new java.util.WeakHashMap<>();
         private int emptyFrames;
         private int failedCopies;
@@ -174,6 +263,8 @@ public final class FocusMagnifier {
         }
 
         private void removeLoupe() {
+            wantFrames = false;
+            latestFrame = null;
             if (view != null && view.getParent() instanceof ViewGroup) {
                 ((ViewGroup) view.getParent()).removeView(view);
             }
@@ -262,6 +353,8 @@ public final class FocusMagnifier {
         }
 
         void pause() {
+            wantFrames = false;
+            latestFrame = null;
             running = false;
             main.removeCallbacks(tick);
         }
@@ -358,6 +451,18 @@ public final class FocusMagnifier {
                     view.setVisibility(View.VISIBLE);
                     view.bringToFront();
                 }
+                wantFrames = true;
+                ViewfinderFrame appFrame = latestFrame;
+                if (appFrame != null && SystemClock.uptimeMillis() - appFrame.time < FRAME_FRESH_MS) {
+                    if (computeFrameMatrix(appFrame, frameMatrix)) {
+                        view.setHardwareFrame(appFrame.bitmap, frameMatrix);
+                        view.setStatus(null);
+                    } else {
+                        view.setHardwareFrame(null, null);
+                    }
+                    main.postDelayed(tick, FRAME_INTERVAL_MS);
+                    return;
+                }
                 if (!computeSourceRect()) {
                     view.setFrame(null);
                     main.postDelayed(tick, FRAME_INTERVAL_MS);
@@ -377,6 +482,12 @@ public final class FocusMagnifier {
                             public void onPixelCopyFinished(int copyResult) {
                                 copying = false;
                                 if (view == null) return;
+                                if (latestFrame != null
+                                        && SystemClock.uptimeMillis() - latestFrame.time < FRAME_FRESH_MS) {
+                                    // The app's own frames took over while this copy ran.
+                                    if (running) main.postDelayed(tick, FRAME_INTERVAL_MS);
+                                    return;
+                                }
                                 if (copyResult == PixelCopy.SUCCESS && isEmpty(target)) {
                                     // A transparent overlay surface, not the camera preview: try another.
                                     if (++emptyFrames >= 3) rejectViewfinder();
@@ -391,7 +502,9 @@ public final class FocusMagnifier {
                                     Log.w(TAG, "PixelCopy failed: " + copyResult);
                                     if (++failedCopies >= 10) {
                                         view.setFrame(null);
-                                        view.setStatus("Can't read the preview (" + copyResult + ")");
+                                        String error = frameError;
+                                        view.setStatus("Can't read the preview (" + copyResult
+                                                + (error != null ? ", " + error : "") + ")");
                                     }
                                 }
                                 if (running) main.postDelayed(tick, copyResult == PixelCopy.SUCCESS ? FRAME_INTERVAL_MS : FIND_RETRY_MS);
@@ -449,6 +562,74 @@ public final class FocusMagnifier {
             top = (int) clamp(top, 0, frameHeight - height);
             sourceRect.set(left, top, left + width, top + height);
             return true;
+        }
+
+        /**
+         * The matrix that draws the app's viewfinder frame into the magnifier: buffer pixels -> the
+         * part shown (crop) -> its rotation/flip -> where it is shown on the viewfinder surface ->
+         * viewfinder view pixels -> magnified around the magnifier's centre. Returns false when the
+         * magnifier's centre is off the viewfinder.
+         */
+        private boolean computeFrameMatrix(ViewfinderFrame frame, Matrix out) {
+            int size = view.getWidth();
+            if (size == 0) return false;
+            view.getLocationInWindow(location);
+            float centerX = location[0] + size / 2f;
+            float centerY = location[1] + size / 2f;
+            viewfinder.getLocationInWindow(location);
+            centerX -= location[0];
+            centerY -= location[1];
+            int viewWidth = viewfinder.getWidth();
+            int viewHeight = viewfinder.getHeight();
+            if (centerX < 0 || centerY < 0 || centerX > viewWidth || centerY > viewHeight) return false;
+
+            // The viewfinder surface's own coordinates (its fixed size), stretched over the view.
+            Rect surface = viewfinder.getHolder().getSurfaceFrame();
+            float surfaceWidth = surface == null || surface.width() <= 0 ? viewWidth : surface.width();
+            float surfaceHeight = surface == null || surface.height() <= 0 ? viewHeight : surface.height();
+            Rect destination = frame.destination;
+            float destinationLeft = 0;
+            float destinationTop = 0;
+            float destinationWidth = surfaceWidth;
+            float destinationHeight = surfaceHeight;
+            if (destination != null) {
+                destinationLeft = destination.left;
+                destinationTop = destination.top;
+                destinationWidth = destination.width();
+                destinationHeight = destination.height();
+                // A destination beyond the surface's size but within the view's is in view pixels.
+                if ((destination.right > surfaceWidth * 1.05f || destination.bottom > surfaceHeight * 1.05f)
+                        && destination.right <= viewWidth * 1.05f && destination.bottom <= viewHeight * 1.05f) {
+                    surfaceWidth = viewWidth;
+                    surfaceHeight = viewHeight;
+                }
+            }
+            float toViewX = viewWidth / surfaceWidth;
+            float toViewY = viewHeight / surfaceHeight;
+
+            float magnification = MagnifierSettings.magnification();
+            float radius = size / 2f;
+            Rect crop = frame.crop;
+            float[] corners = {crop.left, crop.top, crop.right, crop.top, crop.left, crop.bottom};
+            for (int i = 0; i < 3; i++) {
+                float x = (corners[2 * i] - crop.left) / crop.width();
+                float y = (corners[2 * i + 1] - crop.top) / crop.height();
+                // Buffer transform: flips first, then a quarter turn clockwise.
+                if ((frame.transform & 1) != 0) x = 1 - x;
+                if ((frame.transform & 2) != 0) y = 1 - y;
+                if ((frame.transform & 4) != 0) {
+                    float turned = 1 - y;
+                    y = x;
+                    x = turned;
+                }
+                float viewX = (destinationLeft + x * destinationWidth) * toViewX;
+                float viewY = (destinationTop + y * destinationHeight) * toViewY;
+                matrixSource[2 * i] = corners[2 * i];
+                matrixSource[2 * i + 1] = corners[2 * i + 1];
+                matrixTarget[2 * i] = (viewX - centerX) * magnification + radius;
+                matrixTarget[2 * i + 1] = (viewY - centerY) * magnification + radius;
+            }
+            return out.setPolyToPoly(matrixSource, 0, matrixTarget, 0, 3);
         }
 
         /** True if the frame is fully transparent at its centre and four other points. */

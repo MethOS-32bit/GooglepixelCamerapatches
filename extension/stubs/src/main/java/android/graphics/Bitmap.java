@@ -6,6 +6,7 @@ public final class Bitmap {
     public boolean compress(CompressFormat format, int quality, java.io.OutputStream stream) { throw new RuntimeException(); }
     public static Bitmap createBitmap(int width, int height, Config config) { throw new RuntimeException(); }
     public int getPixel(int x, int y) { throw new RuntimeException(); }
+    public static Bitmap wrapHardwareBuffer(android.hardware.HardwareBuffer buffer, ColorSpace colorSpace) { throw new RuntimeException(); }
     public int getWidth() { throw new RuntimeException(); }
     public int getHeight() { throw new RuntimeException(); }
     public boolean isRecycled() { throw new RuntimeException(); }

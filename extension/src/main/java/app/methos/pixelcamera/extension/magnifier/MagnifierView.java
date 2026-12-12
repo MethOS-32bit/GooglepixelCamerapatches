@@ -3,6 +3,7 @@ package app.methos.pixelcamera.extension.magnifier;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
+import android.graphics.Matrix;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.Rect;
@@ -42,6 +43,9 @@ final class MagnifierView extends View {
     private final Listener listener;
 
     private Bitmap frame;
+    /** A frame from the app's viewfinder (a hardware bitmap) and how to draw it, used instead of frame. */
+    private Bitmap hardwareFrame;
+    private final Matrix hardwareMatrix = new Matrix();
     private String label = "";
     private String status;
 
@@ -77,8 +81,16 @@ final class MagnifierView extends View {
         setContentDescription("Focus magnifier");
     }
 
+    void setHardwareFrame(Bitmap bitmap, Matrix matrix) {
+        hardwareFrame = bitmap;
+        if (matrix != null) hardwareMatrix.set(matrix);
+        if (bitmap != null) frame = null;
+        invalidate();
+    }
+
     void setFrame(Bitmap frame) {
         this.frame = frame;
+        hardwareFrame = null;
         invalidate();
     }
 
@@ -105,7 +117,15 @@ final class MagnifierView extends View {
         clip.addCircle(radius, radius, radius - inset, Path.Direction.CW);
         canvas.clipPath(clip);
         Bitmap current = frame;
-        if (current != null && !current.isRecycled()) {
+        Bitmap hardware = hardwareFrame;
+        if (hardware != null) {
+            canvas.drawCircle(radius, radius, radius, emptyPaint);
+            try {
+                canvas.drawBitmap(hardware, hardwareMatrix, framePaint);
+            } catch (Throwable t) {
+                hardwareFrame = null;
+            }
+        } else if (current != null && !current.isRecycled()) {
             source.set(0, 0, current.getWidth(), current.getHeight());
             destination.set(0, 0, size, size);
             canvas.drawBitmap(current, source, destination, framePaint);

@@ -303,11 +303,16 @@ Settings > General > **Focus magnifier settings**:
 - **Size**: small, medium or large.
 - **Move back to the middle** puts it back in the centre of the viewfinder.
 
-The magnifier copies the area under it from the live preview about 30 times a second (with
-`PixelCopy`, from the viewfinder's own frames, not the screen). It magnifies the preview, so at high
-magnification it shows the preview's pixels rather than the full photo resolution; that is enough
-to see whether the subject is sharp. This patch changes no app code: it adds a startup provider,
-the settings screen and the two General rows. The extension adds the viewfinder button.
+Pixel Camera doesn't draw the preview into its viewfinder view: it posts each frame straight onto a
+separate layer, so screen-copy methods such as `PixelCopy` find nothing to read. The patch adds one call at the start of
+the method that posts those frames (`SurfaceControlBufferFlinger`), which hands each frame to the
+magnifier while it is showing. The magnifier draws the part under it straight from the frame's
+buffer, with no copying, undoing the frame's crop, rotation and scaling. It magnifies the preview,
+so at high magnification it shows the preview's pixels rather than the full photo resolution; that
+is enough to see whether the subject is sharp. If no frames arrive that way, it falls back to
+`PixelCopy`. If it still can't read the preview, it says "Can't read the preview" with an error
+code. Besides that call, the patch adds a startup provider, the settings screen and the two General
+rows. The extension adds the viewfinder button.
 
 ### Photo stamp
 
