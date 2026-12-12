@@ -1,5 +1,7 @@
 package app.methos.pixelcamera.kadam.looks
 
+import app.methos.pixelcamera.shared.addFieldToAllSets
+import app.methos.pixelcamera.shared.addMethodToAllSets
 import app.methos.pixelcamera.kadam.kadamExtensionPatch
 import app.methos.pixelcamera.shared.Constants.COMPATIBILITY_PIXEL_CAMERA_11_1
 
@@ -60,7 +62,7 @@ private fun patchViewThreadDiagnostics(diagnostics: MutableClass?, listener: Mut
         iput-object v0, p0, Lwqu;->b:$listenerType
         invoke-static {v0}, Landroid/view/View;->registerCalledFromWrongThreadListener($listenerType)V
     """.trimIndent(), ExternalLabel("done", listenerCode.instructions[0]))
-    listenerClass.methods.add(listenerMethod)
+    listenerClass.addMethodToAllSets(listenerMethod)
 
     val listenerInstructionCount = code.instructions.lastIndex - firstListenerInstruction
     constructor.removeInstructions(firstListenerInstruction, listenerInstructionCount)
@@ -137,7 +139,7 @@ private const val looksHelper = "Lcom/google/android/patch/cameralooks/TomteInit
 
 private fun patchCaptureLookState(context: MutableClass, metadata: MutableClass, callback: MutableClass) {
     for (clazz in listOf(context, metadata)) {
-        clazz.fields.add(MutableField(ImmutableField(
+        clazz.addFieldToAllSets(MutableField(ImmutableField(
             clazz.type, "patchCaptureLook", "[F", AccessFlags.PUBLIC.value, null, null, null
         )))
     }
@@ -1381,10 +1383,10 @@ val cameraLooksPatch = bytecodePatch(
         }
         check(createClassic >= 4) { "Unexpected classic ZSL factory in Ljvk;" }
         repeat(createClassic - 4) { classicImpl.removeInstruction(0) }
-        captureFactory.methods.add(classicZslFactory)
+        captureFactory.addMethodToAllSets(classicZslFactory)
 
         val captureSelector = checkNotNull(mutableClassDefByOrNull("Lpjs;"))
-        captureSelector.fields.add(MutableField(ImmutableField(
+        captureSelector.addFieldToAllSets(MutableField(ImmutableField(
             captureSelector.type, "tomteHasBufferedSelfies", "Z", AccessFlags.PUBLIC.value, null, null, null
         )))
         val photoGraph = checkNotNull(mutableClassDefByOrNull("Lplw;")).methods.single {

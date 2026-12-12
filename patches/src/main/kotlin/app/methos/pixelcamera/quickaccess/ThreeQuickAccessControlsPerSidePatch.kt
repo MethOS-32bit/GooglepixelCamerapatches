@@ -66,7 +66,13 @@ val threeQuickAccessControlsPerSidePatch = bytecodePatch(
         addThirdSlotPreferences(prefs)
         extendSlotPreferenceMap(slotEnum, prefs)
         extendSettingsSlotLists(slotEnum)
-        extendViewfinderSlotLists(prefs)
+    }
+
+    // finalize, not execute: "Viewfinder Quick Access Controls" and "10x Viewfinder Quick Zoom"
+    // replace the viewfinder controller class with their own copy, which would drop this edit.
+    // finalize runs after every patch's execute, so the edit lands on the final class.
+    finalize {
+        extendViewfinderSlotLists(findSlotPreferences())
     }
 }
 

@@ -1,5 +1,8 @@
 package app.methos.pixelcamera.kadam
 
+import app.methos.pixelcamera.shared.addFieldToAllSets
+import app.methos.pixelcamera.shared.addMethodToAllSets
+import app.methos.pixelcamera.shared.removeMethodFromAllSets
 import app.morphe.patcher.patch.ResourcePatchContext
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -71,8 +74,8 @@ object PixelCameraPatchUtils {
         for (ins in instructions) {
             impl.addInstruction(ins)
         }
-        clazz.methods.remove(oldMethod)
-        clazz.methods.add(mutableMethod)
+        clazz.removeMethodFromAllSets(oldMethod)
+        clazz.addMethodToAllSets(mutableMethod)
         return true
     }
 
@@ -348,8 +351,8 @@ object PixelCameraPatchUtils {
             xImpl.addInstruction(ins)
         }
 
-        clazz.methods.add(newQ)
-        clazz.methods.add(newX)
+        clazz.addMethodToAllSets(newQ)
+        clazz.addMethodToAllSets(newX)
     }
 
     /**
@@ -386,7 +389,7 @@ object PixelCameraPatchUtils {
             aImpl.addInstruction(ins)
         }
 
-        clazz.methods.add(newA)
+        clazz.addMethodToAllSets(newA)
     }
 
     /**
@@ -422,7 +425,7 @@ object PixelCameraPatchUtils {
             hImpl.addInstruction(ins)
         }
 
-        clazz.methods.add(newH)
+        clazz.addMethodToAllSets(newH)
     }
 
     /**
@@ -458,7 +461,7 @@ object PixelCameraPatchUtils {
         for (ins in dInstructions) {
             dImpl.addInstruction(ins)
         }
-        clazz.methods.add(newD)
+        clazz.addMethodToAllSets(newD)
     }
 
     /**
@@ -527,7 +530,7 @@ object PixelCameraPatchUtils {
             rImpl.addInstruction(ins)
         }
 
-        clazz.methods.add(newR)
+        clazz.addMethodToAllSets(newR)
     }
 
     /**
@@ -569,7 +572,7 @@ object PixelCameraPatchUtils {
             impl.addInstruction(ins)
         }
 
-        clazz.methods.add(newMethod)
+        clazz.addMethodToAllSets(newMethod)
     }
 
     /**
@@ -658,7 +661,7 @@ object PixelCameraPatchUtils {
         for (ins in instructions) {
             impl.addInstruction(ins)
         }
-        clazz.methods.add(mutableMethod)
+        clazz.addMethodToAllSets(mutableMethod)
     }
 
     /**

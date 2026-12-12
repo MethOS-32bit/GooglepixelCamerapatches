@@ -1,5 +1,7 @@
 package app.methos.pixelcamera.quickaccess
 
+import app.methos.pixelcamera.shared.addFieldToAllSets
+import app.methos.pixelcamera.shared.addMethodToAllSets
 import app.methos.pixelcamera.shared.Constants.COMPATIBILITY_PIXEL_CAMERA
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
@@ -169,7 +171,7 @@ internal fun invoke(opcode: String, registers: List<Int>, reference: String): St
 
 internal fun MutableClass.addStaticField(name: String, type: String, accessFlags: Int) {
     if (fields.any { it.name == name }) throw PatchException("$this already has a field named $name")
-    staticFields.add(ImmutableField(this.type, name, type, accessFlags, null, null, null).toMutable())
+    addFieldToAllSets(ImmutableField(this.type, name, type, accessFlags, null, null, null).toMutable())
 }
 
 internal fun MutableClass.clearFinal(fieldName: String) {
@@ -192,7 +194,7 @@ internal fun MutableClass.addMethod(
         MutableMethodImplementation(registers),
     ).toMutable()
     method.addInstructions(0, smali.trimIndent())
-    methods.add(method)
+    addMethodToAllSets(method)
     return method
 }
 
