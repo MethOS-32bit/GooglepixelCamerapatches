@@ -246,6 +246,42 @@ behind and the memory buffer fills, frames are skipped rather than slowing the s
 camera uses its own Camera2 session, so Pixel Camera's HDR+ processing, Looks and other effects
 are not applied to burst photos.
 
+### Bluetooth remote for quick access controls
+
+Control the viewfinder's Quick access controls from buttons on a paired Bluetooth device: a media
+remote, keyboard, game controller or shutter remote. Bind the buttons in Settings > General >
+**Bluetooth remote**: tap **Set button** next to an action, then press the button on the device.
+
+| Action | What it does |
+|---|---|
+| Open or close quick access controls | Opens the panel, or closes it. |
+| Select next / previous control | Moves the selection across the controls on the panel, left side first. |
+| Increase / decrease selected control | Moves the selected control's slider by the step size. Holding the button repeats. |
+
+- Any action opens the panel when it is closed; that press only opens it.
+- A label at the top of the viewfinder shows the selected control and its position, for example
+  `Brightness 62% (2 of 6)`.
+- **Step size**: 1, 2, 5, 10 or 20% of the slider per press.
+- **Keep the panel open for**: 10 seconds, 30 seconds, 1 minute or 5 minutes after the remote
+  opens it.
+- A binding is tied to the device it was made with, and still works after the device reconnects.
+  Buttons work only while the camera screen is open. A bound button no longer does what it did
+  before in the camera; for example, a bound volume button no longer takes a photo.
+- A switch at the top turns the remote off without clearing the bindings.
+
+This patch includes **Quick access save and erase buttons**, whose hooks it uses to read and move
+the controls; the save and erase buttons can still be turned off in Settings > Quick access
+controls. In some modes and while recording, Pixel Camera keeps the panel closed, and the label
+says so.
+
+#### How it works
+
+| Part | Change |
+|---|---|
+| Key events | The camera activity's `dispatchKeyEvent` (a final AndroidX method in its superclass chain) asks the extension first; bound buttons are handled and not passed on. |
+| Quick access controller | Reports itself to the extension when created, and implements `QuickAccessPanel`: open through the controller's own "show for a time" method, close through its hide method. |
+| Settings | A General row opens the extension's Bluetooth remote screen. |
+
 ## Patches ported from Akshayykadam/Pixel-Camera
 
 These 13 patches come from the Morphe patches of

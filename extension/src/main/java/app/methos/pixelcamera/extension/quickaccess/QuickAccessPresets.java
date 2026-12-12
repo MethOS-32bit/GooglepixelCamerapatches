@@ -131,6 +131,27 @@ public final class QuickAccessPresets {
 
     // endregion
 
+    // region Panel state, for other features
+
+    /** Whether [host]'s panel is open. */
+    public static boolean isPanelShown(Object host) {
+        return host != null && state(host).shown;
+    }
+
+    /** Keys of the controls on [host]'s panel, in panel order (left side, then right side). */
+    public static java.util.List<String> panelControlKeys(Object host) {
+        if (host == null) return new ArrayList<String>();
+        return new ArrayList<String>(state(host).controls.keySet());
+    }
+
+    /** The control with [key] on [host]'s panel, or null. */
+    public static Object panelControl(Object host, String key) {
+        if (host == null || key == null) return null;
+        return state(host).controls.get(key);
+    }
+
+    // endregion
+
     // region Save and erase
 
     private static void save(QuickAccessHost host, HostState state, View button) {

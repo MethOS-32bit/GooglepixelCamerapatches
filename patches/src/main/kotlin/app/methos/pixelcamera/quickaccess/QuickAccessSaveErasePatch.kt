@@ -69,7 +69,7 @@ val quickAccessSaveErasePatch = bytecodePatch(
 // region Controller
 
 /** The Quick access controller and the app types the extension needs to reach through it. */
-private class QuickAccessController(
+internal class QuickAccessController(
     val type: String,
     /** Builds a side's panel items from a list of control types: (List, Z) -> list. */
     val listBuilder: Method,
@@ -87,7 +87,7 @@ private class QuickAccessController(
     val viewField: FieldReference,
 )
 
-private fun BytecodePatchContext.findQuickAccessController(): QuickAccessController {
+internal fun BytecodePatchContext.findQuickAccessController(): QuickAccessController {
     val prefs = findSlotPreferences()
     val left2 = prefs.field(prefs.left2)
 
@@ -264,17 +264,9 @@ private fun BytecodePatchContext.hookPanelLifecycle(controller: QuickAccessContr
         )
     }
 
-    // Panel hidden: the no-argument method that closes the panel scope and clears it.
+    // Panel hidden.
     run {
-        val hide = clazz.methods.singleOrNull { method ->
-            if (method.parameterTypes.isNotEmpty() || method.returnType != "V" ||
-                (method.accessFlags and AccessFlags.STATIC.value) != 0
-            ) return@singleOrNull false
-            val instructions = method.implementation?.instructions?.toList() ?: return@singleOrNull false
-            val closes = instructions.any { it.methodRef()?.let { ref -> ref.name == "close" && ref.parameterTypes.isEmpty() } == true }
-            val clears = instructions.any { it.opcode == Opcode.IPUT_OBJECT && it.fieldRef()?.definingClass == controller.type }
-            closes && clears
-        } ?: throw PatchException("Could not find where the Quick access panel is hidden")
+        val hide = clazz.methods.first { it.matches(findPanelHideMethod(clazz, controller)) }
         val thisRegister = hide.implementation!!.registerCount - 1
         hide.addInstructions(
             0,
@@ -282,6 +274,18 @@ private fun BytecodePatchContext.hookPanelLifecycle(controller: QuickAccessContr
         )
     }
 }
+
+/** The no-argument method that closes the panel scope and clears it. */
+internal fun findPanelHideMethod(controllerClass: ClassDef, controller: QuickAccessController): Method =
+    controllerClass.methods.singleOrNull { method ->
+        if (method.parameterTypes.isNotEmpty() || method.returnType != "V" ||
+            (method.accessFlags and AccessFlags.STATIC.value) != 0
+        ) return@singleOrNull false
+        val instructions = method.implementation?.instructions?.toList() ?: return@singleOrNull false
+        val closes = instructions.any { it.methodRef()?.let { ref -> ref.name == "close" && ref.parameterTypes.isEmpty() } == true }
+        val clears = instructions.any { it.opcode == Opcode.IPUT_OBJECT && it.fieldRef()?.definingClass == controller.type }
+        closes && clears
+    } ?: throw PatchException("Could not find where the Quick access panel is hidden")
 
 // endregion
 
