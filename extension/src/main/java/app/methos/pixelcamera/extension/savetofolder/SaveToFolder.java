@@ -14,6 +14,8 @@ import android.provider.DocumentsContract;
 import android.util.Log;
 import android.widget.Toast;
 
+import app.methos.pixelcamera.extension.stamp.PhotoStamp;
+
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.util.ArrayList;
@@ -45,7 +47,7 @@ public final class SaveToFolder {
     private static final String KEY_KEPT = "kept_ids";
 
     private static final Uri IMAGES = Uri.parse("content://media/external/images/media");
-    private static final String[] COLUMNS = {"_id", "_display_name", "mime_type", "_size", "date_modified"};
+    private static final String[] COLUMNS = {"_id", "_display_name", "mime_type", "_size", "date_modified", "date_added"};
 
     /** How long a finished photo must stay unchanged before it is moved. */
     private static final long STABLE_MS = 4000;
@@ -138,6 +140,7 @@ public final class SaveToFolder {
             int mimeColumn = cursor.getColumnIndexOrThrow("mime_type");
             int sizeColumn = cursor.getColumnIndexOrThrow("_size");
             int modifiedColumn = cursor.getColumnIndexOrThrow("date_modified");
+            int addedColumn = cursor.getColumnIndexOrThrow("date_added");
             while (cursor.moveToNext()) {
                 long id = cursor.getLong(idColumn);
                 if (kept.contains(Long.toString(id))) continue;
@@ -151,6 +154,11 @@ public final class SaveToFolder {
                 }
                 Long stableFrom = unchangedSince.get(id);
                 if (stableFrom == null || now - stableFrom < STABLE_MS) {
+                    waiting = true;
+                    continue;
+                }
+                // Let the photo stamp finish first, so the stamped photo is the one moved.
+                if (PhotoStamp.holdsBack(id, cursor.getLong(addedColumn))) {
                     waiting = true;
                     continue;
                 }

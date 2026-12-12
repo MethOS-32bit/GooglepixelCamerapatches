@@ -284,13 +284,21 @@ says so.
 
 ### Focus magnifier
 
-Turn it on in Settings > General > **Focus magnifier**. A round magnifier appears over the
-middle of the viewfinder and shows the area under its centre up close, to check whether it is in
-focus.
+Turn it on with the **Focus magnifier** switch in Settings > General, or with the magnifier button
+at the top right of the viewfinder. A round magnifier appears over the middle of the viewfinder and
+shows the area under its centre up close, to check whether it is in focus.
 
+- **Viewfinder button**: tap it to turn the magnifier on or off (it turns blue while the magnifier
+  is on). Long-press it to open the magnifier settings. The button and the Settings switch are the
+  same setting, so they always agree.
 - **Drag** the magnifier to check another spot. It stays where you leave it, also the next time
   the camera opens.
 - **Tap** the magnifier to focus at its centre (the small crosshair).
+
+Settings > General > **Focus magnifier settings**:
+
+- **Show focus magnifier**: the same on/off switch.
+- **Show button on the viewfinder**: hides the button if you only want the Settings switch.
 - **Magnification**: 2×, 3×, 5× (default), 8× or 10×, shown at the bottom of the magnifier.
 - **Size**: small, medium or large.
 - **Move back to the middle** puts it back in the centre of the viewfinder.
@@ -299,7 +307,42 @@ The magnifier copies the area under it from the live preview about 30 times a se
 `PixelCopy`, from the viewfinder's own frames, not the screen). It magnifies the preview, so at high
 magnification it shows the preview's pixels rather than the full photo resolution; that is enough
 to see whether the subject is sharp. This patch changes no app code: it adds a startup provider,
-the settings screen and the General row.
+the settings screen and the two General rows. The extension adds the viewfinder button.
+
+### Photo stamp
+
+Stamps your name and the date onto each photo, in the corner you choose. Turn it on with the
+**Photo stamp** switch in Settings > General, and set it up in **Photo stamp settings**:
+
+| Setting | Choices |
+|---|---|
+| Name | Any text. Leave it empty to stamp only the date. |
+| Date format | `dd/MM/yyyy`, `MM/dd/yyyy`, `yyyy-MM-dd`, `d MMM yyyy`, `MMM d, yyyy`, `EEE d MMM yyyy`, `d MMMM yyyy`, `dd.MM.yy`, `'yy MM dd` (film camera style), or no date |
+| Time | None, 24-hour, 12-hour, or 24-hour with seconds |
+| Font | Sans serif, serif, monospace, condensed, light, typewriter, handwriting, casual, small caps; optionally bold |
+| Size | Small, medium, large or extra large (scaled to the photo, so it looks the same at any resolution) |
+| Colour | White, yellow, orange (film date), red or black, with a soft shadow |
+| Position | Top left, top right, bottom left or bottom right (default) |
+
+The settings screen shows a preview.
+
+How it works:
+
+- The extension watches the photo library while the camera runs. When a new JPEG from the camera
+  has been finished and unchanged for 5 seconds, it draws the stamp on it and writes it back in
+  place, at JPEG quality 95. The original EXIF data (camera, settings, location, orientation) is
+  kept.
+- The date is when the photo was taken, from its EXIF data.
+- The stamp is drawn upright for the way the photo is shown, whichever way the phone was held.
+- Only photos taken while the stamp is on are stamped. Older photos are never changed. The
+  unstamped original is not kept.
+- RAW (DNG) files are not stamped. A JPEG comment marks stamped photos, so a photo is never stamped
+  twice. If the camera replaces a photo after processing, the new version is stamped.
+- With **Save photos to a folder** also on, each photo is moved after it has been stamped.
+- The camera's own thumbnail may show the photo without the stamp until it reloads.
+
+No app code is changed. The patch adds a startup provider, the settings screen and the two General
+rows.
 
 ## Patches ported from Akshayykadam/Pixel-Camera
 

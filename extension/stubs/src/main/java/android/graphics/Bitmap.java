@@ -2,6 +2,8 @@ package android.graphics;
 
 public final class Bitmap {
     public enum Config { ALPHA_8, RGB_565, ARGB_4444, ARGB_8888 }
+    public enum CompressFormat { JPEG, PNG, WEBP }
+    public boolean compress(CompressFormat format, int quality, java.io.OutputStream stream) { throw new RuntimeException(); }
     public static Bitmap createBitmap(int width, int height, Config config) { throw new RuntimeException(); }
     public int getWidth() { throw new RuntimeException(); }
     public int getHeight() { throw new RuntimeException(); }

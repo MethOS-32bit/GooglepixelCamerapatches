@@ -1,5 +1,7 @@
 package android.graphics;
 public class Paint {
+    public Typeface setTypeface(Typeface typeface) { throw new RuntimeException(); }
+    public void setShadowLayer(float radius, float dx, float dy, int shadowColor) { throw new RuntimeException(); }
     public void setFilterBitmap(boolean filter) { throw new RuntimeException(); }
     public static final int ANTI_ALIAS_FLAG = 1;
     public Paint(int flags) { throw new RuntimeException(); }
