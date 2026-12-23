@@ -12,8 +12,8 @@ import android.view.View;
  * The burst shutter: white circle, red while shooting, with a ring showing progress towards the
  * burst's photo limit. Hold it (or tap it, in tap mode) to shoot.
  */
-final class ShutterButton extends View {
-    interface Listener {
+public final class ShutterButton extends View {
+    public interface Listener {
         void onShutterDown();
 
         void onShutterUp();
@@ -28,7 +28,7 @@ final class ShutterButton extends View {
     private boolean shooting;
     private float progress;
 
-    ShutterButton(Context context) {
+    public ShutterButton(Context context) {
         super(context);
         density = context.getResources().getDisplayMetrics().density;
         ring.setStyle(Paint.Style.STROKE);
@@ -39,21 +39,21 @@ final class ShutterButton extends View {
         progressPaint.setStrokeCap(Paint.Cap.ROUND);
         progressPaint.setColor(0xFFFFD54F);
         setClickable(true);
-        setContentDescription("Burst shutter");
+        setContentDescription("Shutter");
     }
 
-    void setListener(Listener listener) {
+    public void setListener(Listener listener) {
         this.listener = listener;
     }
 
-    void setShooting(boolean shooting) {
+    public void setShooting(boolean shooting) {
         this.shooting = shooting;
         if (!shooting) progress = 0f;
         invalidate();
     }
 
     /** 0 to 1; negative for no limit. */
-    void setProgress(float progress) {
+    public void setProgress(float progress) {
         this.progress = progress;
         invalidate();
     }

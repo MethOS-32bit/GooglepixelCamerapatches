@@ -246,6 +246,50 @@ behind and the memory buffer fills, frames are skipped rather than slowing the s
 camera uses its own Camera2 session, so Pixel Camera's HDR+ processing, Looks and other effects
 are not applied to burst photos.
 
+### AutoSnap
+
+A camera that waits for perfect focus. Open it by tapping **AutoSnap** in the mode bar (at the end of
+the photo modes, like Burst), or from Settings > General > **AutoSnap camera**, which also holds its
+settings.
+
+It works like a normal camera with two differences:
+
+- **The focus magnifier is always on.** It shows the area under it up close (2× to 10×) and can't be
+  turned off. Drag it, or tap the viewfinder, to put it on your subject. Its ring turns green when
+  that area is in focus.
+- **The shutter waits for focus.** With **Auto shoot** on (the default), pressing the shutter arms it
+  (the ring turns yellow). The photo is taken by itself the moment the area in the magnifier is at
+  its sharpest. Press the shutter again to stop waiting. With Auto shoot off, the shutter takes the
+  photo straight away. Switch it with the **AUTO SHOOT** chip under the viewfinder or in the settings.
+
+Focus:
+
+- **Auto focus** (default): the camera focuses where the magnifier is (tap the magnifier to focus
+  again). AutoSnap shoots once the camera reports it is focused, the picture in the magnifier is
+  steady, and it is as sharp as it has been since you pressed the shutter.
+- **Manual focus**: a slider from ∞ to the closest the lens can focus, with the distance shown. Turn it
+  until the subject is sharp and stop there. AutoSnap shoots once the sharpness has clearly risen
+  (since you pressed the shutter, or in the seconds just before) and has held steady at its best. If
+  you overshoot and come back, it still waits for the best point. A subject that stays equally
+  blurry is never shot. This also works when focusing by moving the phone closer or further away.
+
+Settings: Auto shoot, focus mode, how strict auto shoot is (strict, normal or relaxed; relaxed can
+shoot a little before the very sharpest point), magnification, magnifier size, how long to wait
+before giving up (15 s, 30 s, 1 min or never), JPEG quality, shutter sound, and whether AutoSnap shows
+in the mode bar.
+
+How it works:
+
+- AutoSnap runs its own camera session with three streams: the viewfinder, frames at viewfinder
+  resolution for the magnifier and the sharpness measurement, and full-size JPEG photos.
+- The sharpness of the area under the magnifier is measured on every frame: the mean squared change
+  in brightness between neighbouring pixels, divided by how much the brightness varies. It rises as
+  edges get crisper, and depends little on exposure or on how much contrast the subject has.
+- Photos are saved to `DCIM/Camera` as `AUTOSNAP_<time>_0001.jpg`. Photo stamp and Save photos to a
+  folder apply to them too.
+- Like the burst camera, AutoSnap uses its own Camera2 session, so Pixel Camera's HDR+ processing,
+  Looks and other effects are not applied to its photos.
+
 ### Bluetooth remote for quick access controls
 
 Control the viewfinder's Quick access controls from buttons on a paired Bluetooth device: a media

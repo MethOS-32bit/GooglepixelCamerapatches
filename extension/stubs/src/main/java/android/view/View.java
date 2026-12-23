@@ -45,6 +45,7 @@ public class View {
     public boolean onTouchEvent(MotionEvent event) { throw new RuntimeException(); }
     public void invalidate() { throw new RuntimeException(); }
     public void setBackgroundColor(int color) { throw new RuntimeException(); }
+    public void setAlpha(float alpha) { throw new RuntimeException(); }
     public void setKeepScreenOn(boolean keepScreenOn) { throw new RuntimeException(); }
     public boolean removeCallbacks(Runnable action) { throw new RuntimeException(); }
     public boolean postDelayed(Runnable action, long delayMillis) { throw new RuntimeException(); }

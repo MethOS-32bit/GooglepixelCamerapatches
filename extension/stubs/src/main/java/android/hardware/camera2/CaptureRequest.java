@@ -3,6 +3,7 @@ public final class CaptureRequest {
     public static final Key<Integer> CONTROL_AF_MODE = null;
     public static final Key<Float> LENS_FOCUS_DISTANCE = null;
     public static final Key<Integer> CONTROL_AF_TRIGGER = null;
+    public static final Key<android.hardware.camera2.params.MeteringRectangle[]> CONTROL_AF_REGIONS = null;
     public static final Key<Boolean> CONTROL_AE_LOCK = null;
     public static final Key<Boolean> CONTROL_AWB_LOCK = null;
     public static final Key<Byte> JPEG_QUALITY = null;

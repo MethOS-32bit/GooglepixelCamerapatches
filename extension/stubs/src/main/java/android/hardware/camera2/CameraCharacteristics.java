@@ -2,6 +2,8 @@ package android.hardware.camera2;
 public final class CameraCharacteristics {
     public static final Key<Float> LENS_INFO_MINIMUM_FOCUS_DISTANCE = null;
     public static final Key<Integer> LENS_FACING = null;
+    public static final Key<android.graphics.Rect> SENSOR_INFO_ACTIVE_ARRAY_SIZE = null;
+    public static final Key<Integer> CONTROL_MAX_REGIONS_AF = null;
     public static final Key<Integer> SENSOR_ORIENTATION = null;
     public static final Key<android.hardware.camera2.params.StreamConfigurationMap> SCALER_STREAM_CONFIGURATION_MAP = null;
     public static final Key<android.util.Range<Integer>[]> CONTROL_AE_AVAILABLE_TARGET_FPS_RANGES = null;

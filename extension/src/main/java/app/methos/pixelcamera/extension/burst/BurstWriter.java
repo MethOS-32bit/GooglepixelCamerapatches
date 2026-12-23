@@ -17,7 +17,7 @@ import java.util.concurrent.atomic.AtomicLong;
  * Saves burst photos to the gallery on background threads. Photos wait in memory until written;
  * when too much is waiting, new photos are dropped rather than running out of memory.
  */
-final class BurstWriter {
+public final class BurstWriter {
     private static final String TAG = "MorpheBurst";
 
     private final ContentResolver resolver;
@@ -33,7 +33,7 @@ final class BurstWriter {
      * @param folder the gallery folder, such as "DCIM/Burst/BURST_20261211_093000"
      * @param prefix the start of each file name
      */
-    BurstWriter(ContentResolver resolver, String folder, String prefix) {
+    public BurstWriter(ContentResolver resolver, String folder, String prefix) {
         this.resolver = resolver;
         this.folder = folder;
         this.prefix = prefix;
@@ -42,7 +42,7 @@ final class BurstWriter {
     }
 
     /** Queues a photo. Returns false if it was dropped because too much is waiting. */
-    boolean add(final byte[] jpeg, final int number, final long takenAt) {
+    public boolean add(final byte[] jpeg, final int number, final long takenAt) {
         if (pendingBytes.get() + jpeg.length > maxPendingBytes) return false;
         pendingBytes.addAndGet(jpeg.length);
         threads.execute(new Runnable() {
@@ -62,11 +62,11 @@ final class BurstWriter {
         return true;
     }
 
-    int saved() {
+    public int saved() {
         return saved.get();
     }
 
-    int failed() {
+    public int failed() {
         return failed.get();
     }
 
@@ -76,11 +76,11 @@ final class BurstWriter {
     }
 
     /** Lets queued photos finish, then stops the threads. */
-    void finish() {
+    public void finish() {
         threads.shutdown();
     }
 
-    boolean awaitFinished(long timeoutMs) {
+    public boolean awaitFinished(long timeoutMs) {
         try {
             return threads.awaitTermination(timeoutMs, TimeUnit.MILLISECONDS);
         } catch (InterruptedException e) {

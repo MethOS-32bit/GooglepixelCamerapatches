@@ -16,8 +16,8 @@ import android.view.View;
  * the centre (the point it magnifies) and the magnification. Drag it to move it; tap it to focus at
  * its centre.
  */
-final class MagnifierView extends View {
-    interface Listener {
+public final class MagnifierView extends View {
+    public interface Listener {
         /** The magnifier was dragged to a new place. */
         void onMoved();
 
@@ -50,7 +50,7 @@ final class MagnifierView extends View {
     private String status;
 
     /** While true, touches go to the views below (used to pass a tap through to the viewfinder). */
-    boolean passThrough;
+    public boolean passThrough;
     private float downRawX;
     private float downRawY;
     private float downX;
@@ -58,7 +58,7 @@ final class MagnifierView extends View {
     private long downTime;
     private boolean dragging;
 
-    MagnifierView(Context context, Listener listener) {
+    public MagnifierView(Context context, Listener listener) {
         super(context);
         this.listener = listener;
         density = context.getResources().getDisplayMetrics().density;
@@ -88,20 +88,26 @@ final class MagnifierView extends View {
         invalidate();
     }
 
-    void setFrame(Bitmap frame) {
+    /** The ring's colour, for example green while the area is in focus. */
+    public void setRingColor(int color) {
+        ringPaint.setColor(color);
+        invalidate();
+    }
+
+    public void setFrame(Bitmap frame) {
         this.frame = frame;
         hardwareFrame = null;
         invalidate();
     }
 
     /** A message shown in the magnifier while it has no frame, or null. */
-    void setStatus(String status) {
+    public void setStatus(String status) {
         if (status == null ? this.status == null : status.equals(this.status)) return;
         this.status = status;
         invalidate();
     }
 
-    void setLabel(String label) {
+    public void setLabel(String label) {
         this.label = label;
         invalidate();
     }
