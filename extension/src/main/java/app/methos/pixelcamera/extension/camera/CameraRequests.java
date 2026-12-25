@@ -10,6 +10,7 @@ import android.util.Log;
 
 import app.methos.pixelcamera.extension.focuspresets.FocusPresets;
 import app.methos.pixelcamera.extension.focusreadout.FocusReadout;
+import app.methos.pixelcamera.extension.slowmotion.SlowMotion;
 import app.methos.pixelcamera.extension.videofocus.VideoFocus;
 
 import java.util.Collections;
@@ -89,6 +90,13 @@ public final class CameraRequests {
                 ManualFocus.apply(builder);
             } catch (Throwable t) {
                 Log.w(TAG, "manual focus", t);
+            }
+        }
+        if (SlowMotion.enabled()) {
+            try {
+                SlowMotion.apply(builder);
+            } catch (Throwable t) {
+                Log.w(TAG, "slow motion", t);
             }
         }
         CaptureRequest request = builder.build();
