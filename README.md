@@ -3,8 +3,9 @@
 [Morphe](https://github.com/MorpheApp) patches for Google Pixel Camera (`com.google.android.GoogleCamera`).
 They add features to the camera: more quick access controls with saved positions and a Bluetooth
 remote, focus tools (a focus magnifier, manual focus in video, focus presets), two extra cameras
-(Burst and AutoSnap), a name and date stamp on photos, and saving photos straight to a USB drive,
-SD card or cloud folder. The bundle also includes 13 patches ported from
+(Burst and AutoSnap), a name and date stamp on photos, saving photos straight to a USB drive,
+SD card or cloud folder, opening photos in the gallery app of your choice, and a fix for zoom buttons
+that ignore taps. The bundle also includes 13 patches ported from
 [Akshayykadam/Pixel-Camera](#patches-ported-from-akshayykadampixel-camera), such as Camera Looks and
 10-bit video.
 
@@ -16,13 +17,15 @@ SD card or cloud folder. The bundle also includes 13 patches ported from
 - Quick access controls: [Three quick access controls per side](#three-quick-access-controls-per-side),
   [Quick access save and erase buttons](#quick-access-save-and-erase-buttons),
   [Bluetooth remote for quick access controls](#bluetooth-remote-for-quick-access-controls)
-- Zoom: [1x focal length cycling](#1x-focal-length-cycling)
+- Zoom: [Zoom buttons work in every mode](#zoom-buttons-work-in-every-mode),
+  [1x focal length cycling](#1x-focal-length-cycling)
 - Focus: [Focus magnifier](#focus-magnifier), [Manual focus in video](#manual-focus-in-video),
   [Focus distance readout](#focus-distance-readout),
   [Focus options in all photo modes](#focus-options-in-all-photo-modes),
   [Replace Camera Coach with focus button](#replace-camera-coach-with-focus-button)
 - Extra cameras: [Burst camera](#burst-camera), [AutoSnap](#autosnap)
-- Saving photos: [Photo stamp](#photo-stamp), [Save photos to a folder](#save-photos-to-a-folder)
+- Photos: [Photo stamp](#photo-stamp), [Save photos to a folder](#save-photos-to-a-folder),
+  [Choose the gallery app](#choose-the-gallery-app)
 - [How the patches work together](#how-the-patches-work-together)
 - [Troubleshooting](#troubleshooting)
 - [Patches ported from Akshayykadam/Pixel-Camera](#patches-ported-from-akshayykadampixel-camera)
@@ -63,6 +66,7 @@ This repository's patches:
 | [Three quick access controls per side](#three-quick-access-controls-per-side) | A third quick access control slot on each side of the viewfinder | Settings > Quick access controls | Yes (new slots start empty) |
 | [Quick access save and erase buttons](#quick-access-save-and-erase-buttons) | Save the quick access sliders' positions and restore them when the camera starts | Buttons on the open quick access panel | Yes |
 | [Bluetooth remote for quick access controls](#bluetooth-remote-for-quick-access-controls) | Open the panel and move its sliders from a Bluetooth remote, keyboard or controller | Settings > General > Bluetooth remote | Yes, once buttons are bound |
+| [Zoom buttons work in every mode](#zoom-buttons-work-in-every-mode) | Tapping a zoom button always zooms to it (fixes taps doing nothing with the ported 10x zoom) | The zoom buttons | Yes, always |
 | [1x focal length cycling](#1x-focal-length-cycling) | Tap 1× again to step 24 mm → 28 mm → 35 mm | The 1× zoom button | Yes, always |
 | [Focus magnifier](#focus-magnifier) | A draggable 2× to 10× magnifier over the viewfinder to check focus | Magnifier button on the viewfinder; Settings > General > Focus magnifier | No |
 | [Manual focus in video](#manual-focus-in-video) | A focus slider in every video mode | Right edge of the viewfinder in video modes | Yes (starts in auto focus) |
@@ -73,6 +77,7 @@ This repository's patches:
 | [AutoSnap](#autosnap) | A camera with an always-on magnifier whose shutter waits for perfect focus | **AutoSnap** in the mode bar; Settings > General > AutoSnap camera | Yes |
 | [Photo stamp](#photo-stamp) | Stamps your name and the date in a corner of each photo | Settings > General > Photo stamp | No |
 | [Save photos to a folder](#save-photos-to-a-folder) | Moves new photos to a folder on a USB drive, SD card or cloud storage | Settings > General > Save photos to a folder | No |
+| [Choose the gallery app](#choose-the-gallery-app) | Opens the thumbnail's photos in another gallery app instead of Google Photos | Settings > General > Gallery app | No (Google Photos until you choose) |
 
 The 13 ported patches are listed in
 [Patches ported from Akshayykadam/Pixel-Camera](#patches-ported-from-akshayykadampixel-camera).
@@ -90,6 +95,7 @@ The 13 ported patches are listed in
 | Show focus distance | Switch, off by default | Focus distance readout |
 | Focus button instead of Camera Coach | Switch, off by default | Replace Camera Coach with focus button |
 | Save photos to a folder | Opens a screen | Save photos to a folder |
+| Gallery app | Opens a screen | Choose the gallery app |
 | Burst camera | Opens the burst settings | Burst camera |
 | AutoSnap camera | Opens the AutoSnap settings | AutoSnap |
 | Bluetooth remote | Opens a screen | Bluetooth remote for quick access controls |
@@ -222,6 +228,29 @@ controls. The save and erase buttons can still be turned off in Settings > Quick
 | Settings | A General row opens the extension's Bluetooth remote screen. |
 
 ## Zoom
+
+### Zoom buttons work in every mode
+
+Tapping a zoom button (0.5×, 1×, 2×, 5×, 10×, …) always zooms to it, in every mode. It is on whenever
+the patch is applied; there is no setting.
+
+It fixes a bug in the ported **10x Viewfinder Quick Zoom** patch, which replaces Pixel Camera's zoom
+button tap handler with its own. In two cases that handler sends every tap except on the second button
+to 1.0×, so tapping 2× or 5× does nothing while you are at 1×:
+
+- when Pixel Camera's **Manual lens selection** setting is on (then it happens in every mode), and
+- in modes whose zoom buttons are exactly three stops starting at 1× (no 0.5× button).
+
+Without 10x Viewfinder Quick Zoom, Pixel Camera's own handler has no such bug, and this patch changes
+nothing. Choose it whenever you use 10x Viewfinder Quick Zoom.
+
+#### How it works
+
+Right after the replaced handler asks `TomteInitHelper.isManualLensActive`, the patch jumps to its
+normal path: read the tapped button's zoom from the list of zoom stops and zoom there. The 1× button
+still cycles focal lengths where that is turned on (*1x focal length cycling*, or 10x Viewfinder Quick
+Zoom's own setting). The call and its result are replaced in place, so nothing that jumps to them
+breaks. The 10x zoom patch replaces the class, so the edit is made in Morphe's finalize step.
 
 ### 1x focal length cycling
 
@@ -507,7 +536,7 @@ The magnifier's position, the focus slider and the chosen camera are remembered.
 - The photo is a still capture with the same focus settings. Photos are saved to `DCIM/Camera` as
   `AUTOSNAP_<time>_0001.jpg`.
 
-## Saving photos
+## Photos
 
 ### Photo stamp
 
@@ -594,6 +623,45 @@ system's document API, checks the copy's size and deletes the phone copy. No app
 patch adds the settings row, the settings screen and a startup content provider (it starts the
 watcher and serves no data).
 
+### Choose the gallery app
+
+Opens the photo behind the thumbnail (the round preview next to the shutter) in the gallery app you
+choose, instead of Google Photos.
+
+**How to use it:**
+
+1. Open Settings > General > **Gallery app**.
+2. Tap an app in the list. It shows Google Photos (the default) and every installed app that can open
+   photos, such as Fossify Gallery, Simple Gallery, Aves or Samsung Gallery. A ✓ marks the chosen app.
+3. Take a photo and tap the thumbnail: it opens in that app.
+
+To go back to Google Photos, choose **Google Photos (default)**.
+
+Things to know:
+
+- **Google Photos still opens while the phone is locked** (including the camera opened from the lock
+  screen). Only Google Photos has the secure mode that shows just the photos you took in that session,
+  so other apps are not used there.
+- If the chosen app can't open a file (for example, a gallery that doesn't play videos), Google Photos
+  opens it instead. If the chosen app is uninstalled, Google Photos opens, and the list shows it as not
+  installed.
+- The other app opens the photo the camera has saved so far. If you tap the thumbnail the moment you
+  take a photo, it may show the quick version before processing finishes, or not find the photo yet;
+  wait a second and open it again.
+- The thumbnail's open animation is made for Google Photos, so with another app it may just fade.
+
+#### How it works
+
+- When the thumbnail is tapped, Pixel Camera builds an intent for Google Photos (a Photos-only review
+  action with the photo's MediaStore URI) and starts it. The patch passes that intent through the
+  extension (`GalleryApp`) first, at the start of the method that starts it (found by the
+  `photos:filmstrip_transition_view` transition name). With another app chosen, it becomes a plain
+  `ACTION_VIEW` of the same URI and type, for that app, with read access to it.
+- The manifest gets the settings screen and `<queries>` entries for apps that view images and videos,
+  which Android 11 and later need so the camera can see and start those apps.
+- This works with or without Camera Looks Backport, which has its own gallery hook that only acts on
+  intents for Google Photos.
+
 ## How the patches work together
 
 - **Photo stamp and Save photos to a folder:** the photo is stamped first, then moved. Save photos to a
@@ -625,10 +693,12 @@ watcher and serves no data).
 | AutoSnap doesn't shoot | Hold steady at the sharpest point; the picture must stop changing for a moment. In manual focus, the sharpness must have risen, so start a little out of focus. Try "relaxed" in the settings. |
 | AutoSnap shoots too early | Choose "strict" in the settings. |
 | A bound Bluetooth button does nothing | Buttons work only with the camera screen open. Check the remote is on in Settings > General > Bluetooth remote, and bind the button again if the device was replaced. |
+| Tapping 2× or 5× does nothing | Choose *Zoom buttons work in every mode* when you patch (needed with *10x Viewfinder Quick Zoom*). |
+| The thumbnail still opens Google Photos | Check Settings > General > Gallery app. Google Photos always opens while the phone is locked, and for files the chosen app can't open. |
 | Photos aren't stamped | Check the switch, and that a name or date format is set (the preview says when there's nothing to stamp). Only JPEG photos taken while the camera is running are stamped. |
 
 Log lines are tagged `MorpheCamera`, `MorpheMagnifier`, `MorpheBurst`, `MorpheAutoSnap`,
-`MorphePhotoStamp`, `MorpheSaveToFolder`, `MorpheQuickAccess`, `MorpheBluetoothRemote` and
+`MorphePhotoStamp`, `MorpheSaveToFolder`, `MorpheGallery`, `MorpheQuickAccess`, `MorpheBluetoothRemote` and
 `MorpheSettings` (`adb logcat -s <tag>`).
 
 ## Patches ported from Akshayykadam/Pixel-Camera
@@ -683,6 +753,9 @@ Upstream's documentation, research and issue tracker are in its repository.
   length cycling" edit classes that "Viewfinder Quick Access Controls" and "10x Viewfinder Quick
   Zoom" replace. Morphe runs patches in name order, so the replacement could undo the edit. Those
   two patches now make their edits in Morphe's finalize step, after every patch has run.
+- **Zoom button taps.** "10x Viewfinder Quick Zoom" sends taps to 1.0× when Manual lens selection is
+  on, or in modes whose zoom buttons start at 1× with three stops. That code is unchanged here;
+  this repository's *Zoom buttons work in every mode* patch skips it.
 
 ### What is bundled
 

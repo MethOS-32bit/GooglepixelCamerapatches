@@ -10,4 +10,13 @@ public class Intent {
     public static final int FLAG_ACTIVITY_NEW_TASK = 0x10000000;
     public Intent addFlags(int flags) { throw new RuntimeException(); }
     public android.net.Uri getData() { throw new RuntimeException(); }
+    public static final String ACTION_VIEW = "android.intent.action.VIEW";
+    public String getAction() { throw new RuntimeException(); }
+    public Intent setAction(String action) { throw new RuntimeException(); }
+    public String getType() { throw new RuntimeException(); }
+    public String getPackage() { throw new RuntimeException(); }
+    public Intent setPackage(String packageName) { throw new RuntimeException(); }
+    public Intent setComponent(ComponentName component) { throw new RuntimeException(); }
+    public Intent setDataAndType(android.net.Uri data, String type) { throw new RuntimeException(); }
+    public ComponentName resolveActivity(android.content.pm.PackageManager pm) { throw new RuntimeException(); }
 }

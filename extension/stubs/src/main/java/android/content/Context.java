@@ -9,4 +9,6 @@ public abstract class Context {
     public abstract String getPackageName();
     public abstract Context getApplicationContext();
     public abstract Object getSystemService(String name);
+    public android.content.pm.PackageManager getPackageManager() { throw new RuntimeException(); }
+    public static final String KEYGUARD_SERVICE = "keyguard";
 }

@@ -14,4 +14,5 @@ public abstract class ContentResolver {
     public final int update(Uri uri, ContentValues values, String where, String[] selectionArgs) { throw new RuntimeException(); }
     public final int delete(Uri url, String where, String[] selectionArgs) { throw new RuntimeException(); }
     public void takePersistableUriPermission(Uri uri, int modeFlags) { throw new RuntimeException(); }
+    public final String getType(android.net.Uri url) { throw new RuntimeException(); }
 }
