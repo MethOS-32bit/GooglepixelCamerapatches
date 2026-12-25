@@ -1,30 +1,126 @@
 # Google Pixel Camera Patches
 
 [Morphe](https://github.com/MorpheApp) patches for Google Pixel Camera (`com.google.android.GoogleCamera`).
+They add features to the camera: more quick access controls with saved positions and a Bluetooth
+remote, focus tools (a focus magnifier, manual focus in video, focus presets), two extra cameras
+(Burst and AutoSnap), a name and date stamp on photos, and saving photos straight to a USB drive,
+SD card or cloud folder. The bundle also includes 13 patches ported from
+[Akshayykadam/Pixel-Camera](#patches-ported-from-akshayykadampixel-camera), such as Camera Looks and
+10-bit video.
 
-## Patches
+## Contents
 
-### Three quick access controls per side
+- [Getting started](#getting-started)
+- [All patches at a glance](#all-patches-at-a-glance)
+- [Where the settings are](#where-the-settings-are)
+- Quick access controls: [Three quick access controls per side](#three-quick-access-controls-per-side),
+  [Quick access save and erase buttons](#quick-access-save-and-erase-buttons),
+  [Bluetooth remote for quick access controls](#bluetooth-remote-for-quick-access-controls)
+- Zoom: [1x focal length cycling](#1x-focal-length-cycling)
+- Focus: [Focus magnifier](#focus-magnifier), [Manual focus in video](#manual-focus-in-video),
+  [Focus distance readout](#focus-distance-readout),
+  [Focus options in all photo modes](#focus-options-in-all-photo-modes),
+  [Replace Camera Coach with focus button](#replace-camera-coach-with-focus-button)
+- Extra cameras: [Burst camera](#burst-camera), [AutoSnap](#autosnap)
+- Saving photos: [Photo stamp](#photo-stamp), [Save photos to a folder](#save-photos-to-a-folder)
+- [How the patches work together](#how-the-patches-work-together)
+- [Troubleshooting](#troubleshooting)
+- [Patches ported from Akshayykadam/Pixel-Camera](#patches-ported-from-akshayykadampixel-camera)
+- [Building](#building), [Releases](#releases), [License](#license)
 
-Pixel Camera hard-codes **two** Quick access control slots per side of the viewfinder
-(`LEFT_1`, `LEFT_2`, `RIGHT_1`, `RIGHT_2`). Display size does not change that number.
-This patch adds a third slot per side, so you can pin **3 controls on the left and 3 on the
-right**. It is meant for the standard display size on a Pixel 10 Pro XL.
+## Getting started
 
 | | |
 |---|---|
-| Package | `com.google.android.GoogleCamera` |
-| Verified version | `11.1.040.982810059.19` |
-| Other versions | Experimental. Targets are found by strings and code shape, not obfuscated names. |
+| App | Google Pixel Camera, `com.google.android.GoogleCamera` |
+| Version | `11.1.040.982810059.19`. The ported patches work only on this version. This repository's own patches were made and checked on it; they find their targets by strings and code shape rather than obfuscated names, so nearby versions may work, but that is untested. |
+| Patcher | Morphe Manager or Morphe Desktop (Morphe patcher 2.8), or a manager built on it such as UPM 2.1 |
+| Developed on | Pixel 10 Pro XL, Android 17 |
 
-**How to use it:** after patching, open **Settings → Quick access controls**. The Left and Right
-sections each show a third slot. Drag a control from *Available* into it.
+1. Get the Pixel Camera APK of the version above.
+2. Add this bundle as a patch source in your Morphe manager: either the `.mpp` file from a
+   [release](https://github.com/MethOS-32bit/GooglepixelCamerapatches/releases) (or your own
+   [build](#building)), or the update link in [Releases](#releases).
+   If you also have the Akshayykadam/Pixel-Camera bundle, remove it: its patches are already in this
+   one, and would be applied twice.
+3. Patch Pixel Camera and choose the patches you want. Each patch pulls in the patches it needs.
+4. Install the patched app. With **Pixel Camera Clone (Non-Root)** it installs as
+   `com.google.android.GoogleCamera.morphe`, next to the stock camera. Without it, the patched app
+   replaces the stock camera, which on a Pixel needs root.
+5. Open the camera and set things up. Most patches add a row to Pixel Camera's **Settings >
+   General** (see [Where the settings are](#where-the-settings-are)).
 
-**Requirements:** Quick access control customization (the Left / Right slot editor) must already
-be available. Stock Pixel Camera only shows it on Pixel 11. On older Pixels another patch must
-unlock it first.
+To change which patches you use, or to update, patch the APK again and install it over the patched
+app; your settings stay. (If Android refuses to install over it, the new build was signed with a
+different key: uninstall the old one first, which clears its settings.)
 
-#### What it changes
+## All patches at a glance
+
+This repository's patches:
+
+| Patch | What it does | Where to find it | On after patching? |
+|---|---|---|---|
+| [Three quick access controls per side](#three-quick-access-controls-per-side) | A third quick access control slot on each side of the viewfinder | Settings > Quick access controls | Yes (new slots start empty) |
+| [Quick access save and erase buttons](#quick-access-save-and-erase-buttons) | Save the quick access sliders' positions and restore them when the camera starts | Buttons on the open quick access panel | Yes |
+| [Bluetooth remote for quick access controls](#bluetooth-remote-for-quick-access-controls) | Open the panel and move its sliders from a Bluetooth remote, keyboard or controller | Settings > General > Bluetooth remote | Yes, once buttons are bound |
+| [1x focal length cycling](#1x-focal-length-cycling) | Tap 1× again to step 24 mm → 28 mm → 35 mm | The 1× zoom button | Yes, always |
+| [Focus magnifier](#focus-magnifier) | A draggable 2× to 10× magnifier over the viewfinder to check focus | Magnifier button on the viewfinder; Settings > General > Focus magnifier | No |
+| [Manual focus in video](#manual-focus-in-video) | A focus slider in every video mode | Right edge of the viewfinder in video modes | Yes (starts in auto focus) |
+| [Focus distance readout](#focus-distance-readout) | Shows the focus distance while you focus by hand | Settings > General > Show focus distance | No |
+| [Focus options in all photo modes](#focus-options-in-all-photo-modes) | Night Sight's Auto / Near / Far focus in every photo mode | Each photo mode's settings sheet | Yes (Auto) |
+| [Replace Camera Coach with focus button](#replace-camera-coach-with-focus-button) | Turns the Camera Coach button into an Auto / Near / Far focus button | Settings > General > Focus button instead of Camera Coach | No |
+| [Burst camera](#burst-camera) | A burst camera: hold the shutter for hundreds of photos | **Burst** in the mode bar; Settings > General > Burst camera | Yes |
+| [AutoSnap](#autosnap) | A camera with an always-on magnifier whose shutter waits for perfect focus | **AutoSnap** in the mode bar; Settings > General > AutoSnap camera | Yes |
+| [Photo stamp](#photo-stamp) | Stamps your name and the date in a corner of each photo | Settings > General > Photo stamp | No |
+| [Save photos to a folder](#save-photos-to-a-folder) | Moves new photos to a folder on a USB drive, SD card or cloud storage | Settings > General > Save photos to a folder | No |
+
+The 13 ported patches are listed in
+[Patches ported from Akshayykadam/Pixel-Camera](#patches-ported-from-akshayykadampixel-camera).
+
+## Where the settings are
+
+**Settings > General**, just below **Storage**, gets these rows, depending on the patches you chose:
+
+| Row | Kind | Patch |
+|---|---|---|
+| Focus magnifier | Switch, off by default | Focus magnifier |
+| Focus magnifier settings | Opens a screen | Focus magnifier |
+| Photo stamp | Switch, off by default | Photo stamp |
+| Photo stamp settings | Opens a screen | Photo stamp |
+| Show focus distance | Switch, off by default | Focus distance readout |
+| Focus button instead of Camera Coach | Switch, off by default | Replace Camera Coach with focus button |
+| Save photos to a folder | Opens a screen | Save photos to a folder |
+| Burst camera | Opens the burst settings | Burst camera |
+| AutoSnap camera | Opens the AutoSnap settings | AutoSnap |
+| Bluetooth remote | Opens a screen | Bluetooth remote for quick access controls |
+
+Each switch sits right above its settings row; otherwise the order depends on the order the patches
+ran in.
+
+**Settings > Quick access controls** gets the third slot on each side (Three quick access controls
+per side) and the **Save and erase buttons** switch (Quick access save and erase buttons).
+
+The screens these rows open are part of this bundle and use Android's own settings style. On them,
+tap a row to step to its next choice; switches turn on and off.
+
+## Quick access controls
+
+### Three quick access controls per side
+
+Pixel Camera has **two** Quick access control slots per side of the viewfinder (`LEFT_1`, `LEFT_2`,
+`RIGHT_1`, `RIGHT_2`), whatever the display size. This patch adds a third slot per side, so you can
+pin **3 controls on the left and 3 on the right**. It is meant for the standard display size on a
+Pixel 10 Pro XL.
+
+**How to use it:** open **Settings > Quick access controls**. The Left and Right sections each show a
+third slot. Drag a control from *Available* into it. New slots start empty, so your current
+assignments stay as they are.
+
+**Requirements:** the slot editor in Settings > Quick access controls must be available. Stock Pixel
+Camera only shows it on the Pixel 11. On other Pixels, also choose the ported **Viewfinder Quick
+Access Controls** patch, which unlocks it.
+
+#### How it works
 
 | Part | Stock | Patched |
 |---|---|---|
@@ -35,43 +131,97 @@ unlock it first.
 | Viewfinder controller | reads 2 preferences per side | also reads the third preference |
 
 The viewfinder layout needs no change. It already sizes each control as
-`min(160dp, (available height − gaps) / count × 0.85)` and centers the column, so three
-controls per side fit at the standard display size.
-
-New slots start empty, so your current assignments stay as they are.
+`min(160dp, (available height − gaps) / count × 0.85)` and centers the column, so three controls per
+side fit at the standard display size. "Viewfinder Quick Access Controls" replaces the viewfinder
+controller class, so the controller edit is made in Morphe's finalize step, after every patch has run.
 
 ### Quick access save and erase buttons
 
-Adds a **Save and erase buttons** switch to **Settings → Quick access controls**, right under the
-main switch. It is on by default. When it is on and the Quick access panel is open:
+Saves the positions of the sliders on the Quick access panel, and puts them back the next time the
+camera starts.
 
-- An **erase** (trash can) button sits at the bottom-left of the panel.
-- A **save** (floppy disk) button sits at the bottom-right.
+**How to use it:** open the Quick access panel on the viewfinder. Two round buttons appear just below
+the panel's bottom corners:
 
-| Button | What it does |
-|---|---|
-| Save | Stores the current position of every control on the panel. This replaces any earlier save. |
-| Erase | Deletes the saved positions. It does not move the controls. |
+| Button | Where | What it does |
+|---|---|---|
+| Erase (trash can) | Bottom left | Deletes the saved positions. It does not move the controls. |
+| Save (floppy disk) | Bottom right | Stores the current position of every control on the panel, replacing any earlier save. |
 
-Saved positions are applied the **first time the panel opens after the camera starts**. The
-sliders show the restored positions. After that, your changes in the session are left alone
-until you save again. A short message confirms each save or erase.
+A short message confirms each save or erase ("Quick access controls saved", "Saved quick access
+controls erased"). The buttons show only while the panel is open, and hide as soon as it closes.
 
-This works with two or three controls per side, and it works without the
-*Three quick access controls per side* patch.
+Saved positions are applied the **first time the panel opens after the camera starts**; the sliders
+show the restored positions. After that, changes you make are left alone until you save again.
+
+**Settings:** Settings > Quick access controls > **Save and erase buttons**, right under the main
+switch, turns the buttons on or off. It is on by default.
+
+This works with two or three controls per side, with or without *Three quick access controls per
+side*.
 
 #### How it works
 
 | Part | Change |
 |---|---|
-| Quick access controller | Implements `QuickAccessHost` from the extension, to read and set slider positions (as a finished drag). |
+| Quick access controller | Implements `QuickAccessHost` from the extension, to read and set slider positions (as a finished drag), and to say whether the panel is visible (from the controller's state object). |
 | Panel build | Tells the extension when the panel is built and when each control is bound to it, before its slider reads the position. |
-| Panel hide | Tells the extension when the panel hides, so the buttons hide too. |
+| Panel hide | Tells the extension when the panel hides. The extension also checks the panel's visible state every 150 ms, because some parts of the app close the panel without the hide method. |
 | Settings screen | Adds a switch row using the app's own switch composable, backed by a Compose `MutableState` so it updates when tapped. |
 
-The buttons, icons and storage are in the extension (`extension/src`, shared by all patches). It is plain Java compiled
-against small Android API stubs (`extension/stubs`) and dexed with D8 during the build, so no
-Android SDK is needed.
+The buttons (44 dp, placed 40 dp below the panel's bottom edge and kept on screen), icons and
+storage are in the extension. "Viewfinder Quick Access Controls" replaces the controller class, so
+these edits are made in Morphe's finalize step.
+
+### Bluetooth remote for quick access controls
+
+Controls the Quick access panel from buttons on a paired Bluetooth device: a media remote, keyboard,
+game controller or shutter remote.
+
+**How to set it up:**
+
+1. Pair the device in Android's Bluetooth settings.
+2. Open Settings > General > **Bluetooth remote**.
+3. Next to an action, tap **Set button**, then press the button on the device. Tap **Cancel** (or the
+   phone's Back key) to stop waiting, or **Clear** to remove a binding.
+
+| Action | What it does |
+|---|---|
+| Open or close quick access controls | Opens the panel, or closes it. |
+| Select next control / Select previous control | Moves the selection across the controls on the panel, left side first. |
+| Increase selected control / Decrease selected control | Moves the selected control's slider by the step size. Holding the button repeats. |
+
+**Using it:** with the camera open, press a bound button.
+
+- If the panel is closed, any action opens it, and that press only opens it.
+- A label at the top of the viewfinder shows the selected control and its position, for example
+  `Brightness 62% (2 of 6)`.
+- In some modes and while recording, Pixel Camera keeps the panel closed, and the label says so.
+
+**Settings** (on the same screen):
+
+| Setting | Choices |
+|---|---|
+| Use Bluetooth remote | On (default) or off. Off keeps the bindings. |
+| Step size | 1, 2, 5 (default), 10 or 20% of the slider per press |
+| Keep the panel open for | 10 seconds, 30 seconds (default), 1 minute or 5 minutes after the remote opens it |
+
+A binding is tied to the device it was made with, and still works after the device reconnects.
+Buttons work only while the camera screen is open. A bound button no longer does what it did before
+in the camera; for example, a bound volume button no longer takes a photo.
+
+This patch includes **Quick access save and erase buttons**, whose hooks it uses to read and move the
+controls. The save and erase buttons can still be turned off in Settings > Quick access controls.
+
+#### How it works
+
+| Part | Change |
+|---|---|
+| Key events | The camera activity's `dispatchKeyEvent` (a final AndroidX method in its superclass chain) asks the extension first; bound buttons are handled and not passed on. |
+| Quick access controller | Reports itself to the extension when created, and implements `QuickAccessPanel`: open through the controller's own "show for a time" method, close through its hide method. |
+| Settings | A General row opens the extension's Bluetooth remote screen. |
+
+## Zoom
 
 ### 1x focal length cycling
 
@@ -84,107 +234,122 @@ Tapping the 1× zoom button again while on the main camera steps through three f
 | 1× again | 1.5× | 35 mm |
 | 1× again | 1.0× | 24 mm |
 
-It is on whenever the patch is applied; there is no settings switch. To turn it off, patch again
-without it.
+It is on whenever the patch is applied; there is no setting. To turn it off, patch again without it.
 
-It replaces the "1x Focal Length Cycling" setting of the "10x Viewfinder Quick Zoom" patch (see
-[Patches ported from Akshayykadam/Pixel-Camera](#patches-ported-from-akshayykadampixel-camera)).
-This patch does not read that setting, and works when both are applied: that patch replaces the
-zoom button class this one edits, so this one makes its edit in Morphe's finalize step, after
-every patch has run.
+It replaces the "1x Focal Length Cycling" setting of the ported "10x Viewfinder Quick Zoom" patch.
+This patch does not read that setting, and works when both are applied.
 
 #### How it works
 
-When a zoom button is tapped, the viewfinder's zoom controller compares the button's zoom value
-with the current zoom and, if they differ, animates to it with the method that logs `zoomTo`. The
-patch finds that comparison by its shape (a zoom stop read from a `List`, `(Float, float) → boolean`,
-then the `zoomTo` animation) and passes the tapped value through a small added method first.
+When a zoom button is tapped, the viewfinder's zoom controller compares the button's zoom value with
+the current zoom and, if they differ, animates to it with the method that logs `zoomTo`. The patch
+finds that comparison by its shape (a zoom stop read from a `List`, `(Float, float) → boolean`, then
+the `zoomTo` animation) and passes the tapped value through a small added method first. That method
+changes only taps on the 1× button. The comparison is replaced in place, so branches that jump
+straight to it still run the new code. "10x Viewfinder Quick Zoom" replaces the zoom button class, so
+the edit is made in Morphe's finalize step.
 
-That method changes only taps on the 1× button. The comparison is replaced in place, so branches
-that jump straight to it still run the new code.
+## Focus
 
-### Save photos to a folder
+### Focus magnifier
 
-Adds **Save photos to a folder** to Settings > General, right after Storage. It opens a small
-screen with:
+A round magnifier over the viewfinder that shows the area under its centre up close, to check
+whether it is in focus.
 
-| Control | What it does |
+**How to use it:**
+
+- **Turn it on or off** with the magnifier button at the top right of the viewfinder (it turns blue
+  while the magnifier is on), or with the **Focus magnifier** switch in Settings > General. They are
+  the same setting, so they always agree. It is off by default.
+- **Drag** the magnifier to check another spot. It starts in the middle of the viewfinder, and stays
+  where you leave it, also the next time the camera opens.
+- **Tap** the magnifier to focus at its centre (the small crosshair).
+- **Long-press** the viewfinder button to open the magnifier settings.
+
+The magnification is shown at the bottom of the magnifier.
+
+**Settings** (Settings > General > **Focus magnifier settings**, or long-press the button):
+
+| Setting | Choices |
 |---|---|
-| Move new photos to the folder | When on, every new photo is moved to the chosen folder and removed from the phone. |
-| Choose folder | Opens the system folder picker. Pick a folder on a USB drive, SD card or cloud storage. Make or pick a folder inside the drive; Android doesn't allow choosing the top level of a drive. |
+| Show focus magnifier | The same on/off switch |
+| Show button on the viewfinder | On (default) or off, if you only want the Settings switch |
+| Magnification | 2×, 3×, 5× (default), 8× or 10× |
+| Size | Small (140 dp), medium (180 dp, default) or large (240 dp) |
+| Move back to the middle | Puts the magnifier back in the centre of the viewfinder |
 
-Turning the switch on without a folder opens the picker first.
+It works in Pixel Camera's camera screens, including the one opened from the lock screen. It
+magnifies the live preview, so at high magnification it shows the preview's pixels rather than the
+full photo resolution; that is enough to see whether the subject is sharp.
 
-How it works:
+#### How it works
 
-- Pixel Camera still writes each photo to the phone first.
-- The extension watches the photo library while the camera runs. When a new photo from the camera
-  is finished and hasn't changed for 4 seconds, it is copied to the folder. The copy's size is
-  checked, then the phone copy is deleted.
-- Only photos taken after the switch was turned on are moved. Videos are not moved.
-- If the folder can't be reached (for example, the USB drive is unplugged), photos stay on the phone,
-  and a message says so once. They are moved the next time the camera is open and the folder is
-  available.
-- After a photo is moved, the camera's thumbnail can't open it any more. Open it from the folder
-  instead.
-
-No app code is changed. The patch adds the settings row to `camera_gm3_preferences.xml` and
-`camera_preferences.xml`. It also adds the settings screen and a startup content provider to the
-manifest; the provider serves no data and only starts the watcher when the camera starts.
+- Pixel Camera doesn't draw the preview into its viewfinder view: it posts each frame straight onto a
+  separate layer (`gca-viewfinder-sc`), so screen-copy methods such as `PixelCopy` find nothing to
+  read. The patch adds one call at the start of the method that posts those frames
+  (`SurfaceControlBufferFlinger.d`), which hands each frame to the magnifier while it is showing.
+- The magnifier draws the part under it straight from the frame's buffer as a hardware bitmap, with
+  no copying, undoing the frame's crop, rotation and scaling.
+- If no frames arrive that way, it falls back to `PixelCopy` from the viewfinder view. It skips the
+  face box overlay (also a full-screen surface) and any surface that gives only empty frames. If it
+  still can't read the preview, it says **Can't read the preview** with an error code.
+- A startup content provider starts the extension with the app; it serves no data. The extension
+  adds the magnifier and the button to the camera screen when it opens. The patch adds the provider,
+  the settings screen and the two General rows.
 
 ### Manual focus in video
 
-Adds a focus slider to the right edge of the viewfinder in every video mode (Video, Cinematic,
-Slow motion, Time lapse, Night Sight video, Pan), before and during recording.
+Adds a focus slider to the right edge of the viewfinder in every video mode (Video, Cinematic, Slow
+motion, Time lapse, Night Sight video, Pan), before and during recording.
 
 | Control | What it does |
 |---|---|
 | Label at the top | Shows `AF`, or the focus distance in manual focus (`∞`, `2.5m`, `30cm`). Tap it to switch between auto and manual focus. |
 | Track | Drag to focus: the top is the closest distance the lens can focus, the bottom is infinity. Dragging switches to manual focus. |
 
-Each video mode starts in auto focus.
+Each video mode starts in auto focus. There is no setting; it is there whenever the patch is
+applied.
 
-How it works:
+#### How it works
 
 - Every `CameraDevice.createCaptureRequest`, `CaptureRequest.Builder.build` and
   `CameraCaptureSession.setRepeatingRequest` call in the app goes through the shared camera hooks
   (`CameraRequests`), which make the same call.
 - In auto focus nothing is changed: the requests go to the camera exactly as the app made them.
-- While manual focus is on in a video mode, the extension (`VideoFocus`) sets `CONTROL_AF_MODE` to
-  off and `LENS_FOCUS_DISTANCE` to the slider's distance. The distance is scaled to the camera's
+- While manual focus is on in a video mode, the extension (`VideoFocus`) sets `CONTROL_AF_MODE` to off
+  and `LENS_FOCUS_DISTANCE` to the slider's distance, scaled to the camera's
   `LENS_INFO_MINIMUM_FOCUS_DISTANCE`.
 - When the slider moves, the current preview/recording request is rebuilt and set as the repeating
-  request again, so focus changes straight away, including while recording.
-  - The app's capture callback only knows its own request objects, so the new request reports
-    through a wrapper. It passes each frame on with the app's original request, and hides the ends
-    of the sequences it replaced.
+  request again, so focus changes straight away, including while recording. The app's capture
+  callback only knows its own request objects, so the new request reports through a wrapper: it
+  passes each frame on with the app's original request, and hides the ends of the sequences it
+  replaced.
 - The mode switcher reports each mode it switches to. The method is found in the class that logs
-  `CameraModeController not ready; cannot perform supermode switch.` It is found even when another
-  patch, such as Camera Looks Backport, has added its own call to that method.
-- Photo modes are not changed: there, requests go straight to the camera as before.
-- Log lines are tagged `MorpheCamera`.
+  `CameraModeController not ready; cannot perform supermode switch.`, also when another patch (such
+  as Camera Looks Backport) has added its own call to it.
+- Photo modes are not changed. Log lines are tagged `MorpheCamera`.
 
 ### Focus distance readout
 
-Adds a **Show focus distance** switch to Settings > General (off by default). When it is on, the
-distance the lens is focusing at is shown in meters at the top of the viewfinder while you focus by
-hand (`0.45 m`, `1.25 m`, `12.5 m`, `∞`). It fades out 1.5 seconds after the last change.
+Shows the distance the lens is focusing at, at the top of the viewfinder, while you focus by hand:
+`0.45 m`, `1.25 m`, `12.5 m`, `∞`. It fades out 1.5 seconds after the last change.
 
-It works with any manual focus that sets the distance on the camera's preview/recording requests,
-such as the slider from **Manual focus in video**.
+**How to use it:** turn on Settings > General > **Show focus distance** (off by default), then focus by
+hand, for example with the slider from **Manual focus in video**. It works with any manual focus that
+sets the distance on the camera's preview/recording requests.
 
-How it works:
+#### How it works
 
-- The shared camera hooks pass each new preview/recording request to the extension
-  (`FocusReadout`), including the ones re-issued by **Manual focus in video**.
-- When `CONTROL_AF_MODE` is off and `LENS_FOCUS_DISTANCE` changes, the distance is shown. The
-  request gives diopters, so the distance in meters is 1 / diopters.
-- The switch is read from the app's settings each time the camera comes back to the screen.
+- The shared camera hooks pass each new preview/recording request to the extension (`FocusReadout`),
+  including the ones re-issued by Manual focus in video.
+- When `CONTROL_AF_MODE` is off and `LENS_FOCUS_DISTANCE` changes, the distance is shown. The request
+  gives diopters, so the distance in meters is 1 / diopters.
+- The switch is read each time the camera comes back to the screen.
 
 ### Focus options in all photo modes
 
-Shows Night Sight's **Focus** setting (Auto, Near, Far) in the settings sheet of every photo mode:
-Photo, Portrait, Night Sight, Action Pan, Panorama, and photos taken for other apps.
+Shows Night Sight's **Focus** setting in the settings sheet of every photo mode: Photo, Portrait,
+Night Sight, Action Pan, Panorama, and photos taken for other apps.
 
 | Setting | Focus |
 |---|---|
@@ -192,206 +357,279 @@ Photo, Portrait, Night Sight, Action Pan, Panorama, and photos taken for other a
 | Near | Fixed at 0.5 m (people close by) |
 | Far | Fixed at 1 m and beyond (landscapes) |
 
-The app resets the setting to Auto when you leave Night Sight.
+**How to use it:** open the settings sheet of a photo mode (the settings button on the viewfinder)
+and pick Auto, Near or Far. The app keeps one setting per camera (back and front), and resets it to
+Auto when you leave Night Sight.
 
-How it works:
+#### How it works
 
 - The Focus setting is shown when a predicate says the mode is Night Sight (`mode.equals(NIGHT_SIGHT)`,
-  after checks on the camera). That call is replaced with `FocusPresets.showFocusOption`, which
-  accepts every photo mode. The call is found by the camera checks (`E()` and `B()`) just before it.
-- The app keeps the setting per camera in `pref_af_mode_back` and `pref_af_mode_front`, and only
-  Night Sight applies it. In the other photo modes the extension (`FocusPresets`) applies it
-  through the shared camera hooks, with the distances the app uses for Night Sight: 2 diopters for
-  near and 1 for far on the back camera.
+  after checks on the camera). That call is replaced with `FocusPresets.showFocusOption`, which accepts
+  every photo mode. The call is found by the camera checks (`E()` and `B()`) just before it.
+- The app keeps the setting in `pref_af_mode_back` and `pref_af_mode_front`, and only Night Sight
+  applies it. In the other photo modes the extension (`FocusPresets`) applies it through the shared
+  camera hooks, with the distances the app uses for Night Sight: 2 diopters for near and 1 for far on
+  the back camera.
 
 ### Replace Camera Coach with focus button
 
-Requires **Focus options in all photo modes**. Adds a **Focus button instead of Camera Coach**
-switch to Settings > General (off by default). When it is on, the Camera Coach button at the top of
-the viewfinder becomes a focus button in photo modes: tap it to go Auto → Near → Far → Auto. It
-shows the same icons as the Focus setting, and changes the same setting.
+Turns the Camera Coach button at the top of the viewfinder into a focus button in photo modes. Tap it
+to go Auto → Near → Far → Auto. It shows the same icons as the Focus setting, and changes the same
+setting.
 
-How it works:
+**How to use it:** turn on Settings > General > **Focus button instead of Camera Coach** (off by
+default). This patch needs (and pulls in) **Focus options in all photo modes**.
+
+#### How it works
 
 - The Camera Coach button (the view with id `gemini_icon`) is a FrameLayout. The focus button is
   added inside it and the Coach icon is hidden, so the focus button sits where Coach was and Coach
   can't be opened. A layout listener keeps the Coach icon hidden when the app shows it again.
-- If there is no Coach button (for example, Camera Coach is turned off), the focus button is shown
-  at the top right of the viewfinder instead.
+- If there is no Coach button (for example, Camera Coach is turned off), the focus button is shown at
+  the top right of the viewfinder instead.
+
+## Extra cameras
+
+Burst and AutoSnap are separate camera screens inside Pixel Camera, opened from chips added at the
+end of the photo modes in the mode bar (after Photo, Night Sight, Panorama and the others). Tap the
+chip to open the camera; swiping the mode bar doesn't stop on it. Each screen has **✕** (close, back
+to Pixel Camera) at the top left, **⚙** (its settings) at the top right, and **⟲** (switch between
+the back and front camera) next to the shutter.
+
+They run their own Camera2 session, so Pixel Camera's HDR+ processing, Looks, Night Sight and other
+effects are not applied to their photos. If Pixel Camera is still releasing the camera when one
+opens, it retries for a few seconds before showing "Camera unavailable".
 
 ### Burst camera
 
-Pixel Camera 11 has no burst mode (holding the shutter records video), so this patch adds a
-separate burst camera screen inside Pixel Camera. Open it by tapping **Burst** in the mode bar (it
-is at the end of the photo modes, after Photo, Night Sight, Panorama and the others), or from
-Settings > General > **Burst camera**, which also holds its settings. Swiping the mode bar doesn't
-stop on Burst; tap it to open the burst camera.
+Pixel Camera 11 has no burst mode (holding the shutter records video). This adds a burst camera.
 
-Hold the shutter to shoot and let go to stop (or switch to tap to start and stop). Settings:
+**How to use it:** tap **Burst** in the mode bar (or **Open burst camera** in Settings > General >
+Burst camera). Hold the shutter to shoot and let go to stop. The top of the screen counts the photos
+and the rate; the ring around the shutter shows progress towards the photo limit. When you stop, a
+message says how many photos were saved.
 
-- **Speed**: as fast as the sensor allows, or 30, 20, 15, 10, 5, 2 or 1 photos per second.
-- **Limit**: 50, 100, 200, 500 or 1000 photos per burst, or no limit.
-- **Resolution**: highest, 12, 8, 5 or 2 MP. Smaller photos allow faster bursts.
-- **JPEG quality**: 100, 95, 90, 85 or 75.
-- **Processing**: fast (preview pipeline, fastest) or high quality (still capture pipeline).
-- **Focus**: continuous, or lock at the start of the burst.
-- **Exposure**: auto, or lock exposure and white balance at the start of the burst.
-- **Shutter**: hold, or tap to start and stop.
-- **Sound**: off or on.
-- **Folder**: a new `DCIM/Burst/BURST_<time>` folder per burst, or `DCIM/Camera`.
-- **Burst in the mode bar**: show or hide it (takes effect the next time the camera opens).
-
-Photos are encoded by the camera hardware and saved on background threads. If saving falls
-behind and the memory buffer fills, frames are skipped rather than slowing the shutter. The burst
-camera uses its own Camera2 session, so Pixel Camera's HDR+ processing, Looks and other effects
-are not applied to burst photos.
-
-### AutoSnap
-
-A camera that waits for perfect focus. Open it by tapping **AutoSnap** in the mode bar (at the end of
-the photo modes, like Burst), or from Settings > General > **AutoSnap camera**, which also holds its
-settings.
-
-It works like a normal camera with two differences:
-
-- **The focus magnifier is always on.** It shows the area under it up close (2× to 10×) and can't be
-  turned off. Drag it, or tap the viewfinder, to put it on your subject. Its ring turns green when
-  that area is in focus.
-- **The shutter waits for focus.** With **Auto shoot** on (the default), pressing the shutter arms it
-  (the ring turns yellow). The photo is taken by itself the moment the area in the magnifier is at
-  its sharpest. Press the shutter again to stop waiting. With Auto shoot off, the shutter takes the
-  photo straight away. Switch it with the **AUTO SHOOT** chip under the viewfinder or in the settings.
-
-Focus:
-
-- **Auto focus** (default): the camera focuses where the magnifier is (tap the magnifier to focus
-  again). AutoSnap shoots once the camera reports it is focused, the picture in the magnifier is
-  steady, and it is as sharp as it has been since you pressed the shutter.
-- **Manual focus**: a slider from ∞ to the closest the lens can focus, with the distance shown. Turn it
-  until the subject is sharp and stop there. AutoSnap shoots once the sharpness has clearly risen
-  (since you pressed the shutter, or in the seconds just before) and has held steady at its best. If
-  you overshoot and come back, it still waits for the best point. A subject that stays equally
-  blurry is never shot. This also works when focusing by moving the phone closer or further away.
-
-Settings: Auto shoot, focus mode, how strict auto shoot is (strict, normal or relaxed; relaxed can
-shoot a little before the very sharpest point), magnification, magnifier size, how long to wait
-before giving up (15 s, 30 s, 1 min or never), JPEG quality, shutter sound, and whether AutoSnap shows
-in the mode bar.
-
-How it works:
-
-- AutoSnap runs its own camera session with three streams: the viewfinder, frames at viewfinder
-  resolution for the magnifier and the sharpness measurement, and full-size JPEG photos.
-- The sharpness of the area under the magnifier is measured on every frame: the mean squared change
-  in brightness between neighbouring pixels, divided by how much the brightness varies. It rises as
-  edges get crisper, and depends little on exposure or on how much contrast the subject has.
-- Photos are saved to `DCIM/Camera` as `AUTOSNAP_<time>_0001.jpg`. Photo stamp and Save photos to a
-  folder apply to them too.
-- Like the burst camera, AutoSnap uses its own Camera2 session, so Pixel Camera's HDR+ processing,
-  Looks and other effects are not applied to its photos.
-
-### Bluetooth remote for quick access controls
-
-Control the viewfinder's Quick access controls from buttons on a paired Bluetooth device: a media
-remote, keyboard, game controller or shutter remote. Bind the buttons in Settings > General >
-**Bluetooth remote**: tap **Set button** next to an action, then press the button on the device.
-
-| Action | What it does |
-|---|---|
-| Open or close quick access controls | Opens the panel, or closes it. |
-| Select next / previous control | Moves the selection across the controls on the panel, left side first. |
-| Increase / decrease selected control | Moves the selected control's slider by the step size. Holding the button repeats. |
-
-- Any action opens the panel when it is closed; that press only opens it.
-- A label at the top of the viewfinder shows the selected control and its position, for example
-  `Brightness 62% (2 of 6)`.
-- **Step size**: 1, 2, 5, 10 or 20% of the slider per press.
-- **Keep the panel open for**: 10 seconds, 30 seconds, 1 minute or 5 minutes after the remote
-  opens it.
-- A binding is tied to the device it was made with, and still works after the device reconnects.
-  Buttons work only while the camera screen is open. A bound button no longer does what it did
-  before in the camera; for example, a bound volume button no longer takes a photo.
-- A switch at the top turns the remote off without clearing the bindings.
-
-This patch includes **Quick access save and erase buttons**, whose hooks it uses to read and move
-the controls; the save and erase buttons can still be turned off in Settings > Quick access
-controls. In some modes and while recording, Pixel Camera keeps the panel closed, and the label
-says so.
-
-#### How it works
-
-| Part | Change |
-|---|---|
-| Key events | The camera activity's `dispatchKeyEvent` (a final AndroidX method in its superclass chain) asks the extension first; bound buttons are handled and not passed on. |
-| Quick access controller | Reports itself to the extension when created, and implements `QuickAccessPanel`: open through the controller's own "show for a time" method, close through its hide method. |
-| Settings | A General row opens the extension's Bluetooth remote screen. |
-
-### Focus magnifier
-
-Turn it on with the **Focus magnifier** switch in Settings > General, or with the magnifier button
-at the top right of the viewfinder. A round magnifier appears over the middle of the viewfinder and
-shows the area under its centre up close, to check whether it is in focus.
-
-- **Viewfinder button**: tap it to turn the magnifier on or off (it turns blue while the magnifier
-  is on). Long-press it to open the magnifier settings. The button and the Settings switch are the
-  same setting, so they always agree.
-- **Drag** the magnifier to check another spot. It stays where you leave it, also the next time
-  the camera opens.
-- **Tap** the magnifier to focus at its centre (the small crosshair).
-
-Settings > General > **Focus magnifier settings**:
-
-- **Show focus magnifier**: the same on/off switch.
-- **Show button on the viewfinder**: hides the button if you only want the Settings switch.
-- **Magnification**: 2×, 3×, 5× (default), 8× or 10×, shown at the bottom of the magnifier.
-- **Size**: small, medium or large.
-- **Move back to the middle** puts it back in the centre of the viewfinder.
-
-Pixel Camera doesn't draw the preview into its viewfinder view: it posts each frame straight onto a
-separate layer, so screen-copy methods such as `PixelCopy` find nothing to read. The patch adds one call at the start of
-the method that posts those frames (`SurfaceControlBufferFlinger`), which hands each frame to the
-magnifier while it is showing. The magnifier draws the part under it straight from the frame's
-buffer, with no copying, undoing the frame's crop, rotation and scaling. It magnifies the preview,
-so at high magnification it shows the preview's pixels rather than the full photo resolution; that
-is enough to see whether the subject is sharp. If no frames arrive that way, it falls back to
-`PixelCopy`. If it still can't read the preview, it says "Can't read the preview" with an error
-code. Besides that call, the patch adds a startup provider, the settings screen and the two General
-rows. The extension adds the viewfinder button.
-
-### Photo stamp
-
-Stamps your name and the date onto each photo, in the corner you choose. Turn it on with the
-**Photo stamp** switch in Settings > General, and set it up in **Photo stamp settings**:
+**Settings** (Settings > General > **Burst camera**, or ⚙ on the burst screen):
 
 | Setting | Choices |
 |---|---|
-| Name | Any text. Leave it empty to stamp only the date. |
-| Date format | `dd/MM/yyyy`, `MM/dd/yyyy`, `yyyy-MM-dd`, `d MMM yyyy`, `MMM d, yyyy`, `EEE d MMM yyyy`, `d MMMM yyyy`, `dd.MM.yy`, `'yy MM dd` (film camera style), or no date |
-| Time | None, 24-hour, 12-hour, or 24-hour with seconds |
-| Font | Sans serif, serif, monospace, condensed, light, typewriter, handwriting, casual, small caps; optionally bold |
-| Size | Small, medium, large or extra large (scaled to the photo, so it looks the same at any resolution) |
-| Colour | White, yellow, orange (film date), red or black, with a soft shadow |
+| Burst speed | Max (as fast as the camera delivers, default), or 30, 20, 15, 10, 5, 2 or 1 per second |
+| Photos per burst | 50, 100, 200 (default), 500, 1000 or no limit |
+| Resolution | Highest, 12 MP (default), 8, 5 or 2 MP. Smaller photos allow faster bursts. |
+| JPEG quality | 100, 95 (default), 90, 85 or 75 |
+| Processing | Fast (preview pipeline, keeps up the speed; default) or high quality (still capture pipeline) |
+| Focus | Continuous (default), or lock at the start of the burst |
+| Exposure | Auto (default), or lock exposure and white balance at the start of the burst |
+| Shutter | Hold to shoot (default), or tap to start and tap to stop |
+| Shutter sound | Off (default) or on |
+| Save to | A new folder per burst, `DCIM/Burst/BURST_<time>` (default), or `DCIM/Camera` |
+| Burst in the mode bar | Show (default) or hide. Takes effect the next time the mode bar is filled (switch modes or reopen the camera). |
+
+Photos are encoded by the camera hardware and saved on background threads, named
+`BURST_<time>_0001.jpg` onwards. If saving falls behind and the memory buffer fills, frames are
+skipped rather than slowing the shutter; the final message says how many.
+
+### AutoSnap
+
+A camera that waits for perfect focus. It works like a normal camera, with two differences:
+
+- **The focus magnifier is always on.** It shows the area under it up close and can't be turned off.
+- **The shutter waits for focus.** With Auto shoot on, pressing the shutter takes the photo by itself
+  the moment the area in the magnifier is at its sharpest.
+
+**How to use it:**
+
+1. Tap **AutoSnap** in the mode bar (or **Open AutoSnap camera** in Settings > General > AutoSnap
+   camera).
+2. Put the magnifier on your subject: drag it, or tap the viewfinder where you want it. In auto focus
+   the camera focuses where the magnifier is; tap the magnifier to make it focus again. The
+   magnifier's ring turns **green** when that area is in focus.
+3. Press the shutter.
+   - With **Auto shoot on** (default), the shutter turns red, the ring turns **yellow** and the top of
+     the screen says "Waiting for perfect focus…". Focus (or let the camera focus) and hold steady:
+     the photo is taken by itself, with a flash on the screen and the shutter sound. Press the shutter
+     again to stop waiting.
+   - With **Auto shoot off**, the photo is taken straight away.
+
+**Controls under the viewfinder:**
+
+| Control | What it does |
+|---|---|
+| AUTO SHOOT ON / OFF | Switches auto shoot (yellow when on). |
+| AUTO FOCUS / MANUAL FOCUS | Switches between the camera's auto focus and the focus slider. Hidden for a camera that can't focus (most front cameras). |
+| 2× … 10× | Steps through the magnifications. |
+| Focus slider (manual focus) | From ∞ (left) to the closest the lens can focus (right), with the distance shown on the right (`∞`, `1.2 m`, `35 cm`). |
+
+**When it shoots:**
+
+- **Auto focus:** once the camera reports it is focused, the picture in the magnifier has been steady
+  for a few frames, and it is about as sharp as it has been since you pressed the shutter.
+- **Manual focus**, or a camera without auto focus (focus by moving the phone closer or further
+  away): turn the slider (or move) until the subject is sharp, and stop there. It shoots once the
+  sharpness has clearly risen (since you pressed the shutter, or in the seconds just before) and has
+  held steady at its best for about a quarter of a second. If you go past focus and come back, it
+  still waits for the best point. If you had already focused before pressing the shutter, it shoots
+  shortly after the press.
+- It never shoots a subject that has stayed equally blurry the whole time, or after you've drifted out
+  of focus again.
+- If nothing is sharp in time, it stops waiting after the time in the settings ("Stopped waiting for
+  focus").
+
+**Settings** (Settings > General > **AutoSnap camera**, or ⚙ on the AutoSnap screen):
+
+| Setting | Choices |
+|---|---|
+| Auto shoot | On (default): the shutter waits for perfect focus. Off: the shutter shoots straight away. |
+| Focus | Auto, at the magnifier (default), or manual with the focus slider |
+| How strict auto shoot is | Strict (only the sharpest moment), normal (default) or relaxed (shoots sooner, sometimes a little before the very sharpest point) |
+| Magnification | 2×, 3×, 5× (default), 8× or 10× |
+| Magnifier size | Small, medium (default) or large |
+| Stop waiting after | 15 seconds, 30 seconds, 1 minute (default) or never |
+| JPEG quality | 100, 95 (default) or 90 |
+| Shutter sound | On (default) or off |
+| AutoSnap in the mode bar | Show (default) or hide |
+
+The magnifier's position, the focus slider and the chosen camera are remembered.
+
+#### How it works
+
+- The session has three streams: the viewfinder, YUV frames at viewfinder resolution (up to
+  1440 × 1080) for the magnifier and the sharpness measurement, and full-size JPEG photos.
+- The magnifier image is made from the YUV frames: the area under the magnifier, turned and mirrored
+  as the viewfinder shows it, one frame pixel per magnifier pixel where the frame has the detail.
+- On every frame, the sharpness of that area is measured: the mean squared brightness difference
+  between neighbouring pixels, divided by how much the brightness varies. It rises as edges get
+  crisper, and depends little on exposure or on how much contrast the subject has. The scores are
+  only compared with each other, smoothed over a few frames.
+- In auto focus, the focus area (`CONTROL_AF_REGIONS`) follows the magnifier, and the camera's
+  `CONTROL_AF_STATE` must be focused before it shoots. In manual focus, `CONTROL_AF_MODE` is off and
+  `LENS_FOCUS_DISTANCE` follows the slider.
+- The photo is a still capture with the same focus settings. Photos are saved to `DCIM/Camera` as
+  `AUTOSNAP_<time>_0001.jpg`.
+
+## Saving photos
+
+### Photo stamp
+
+Stamps your name and the date onto each photo, in the corner you choose.
+
+**How to use it:**
+
+1. Open Settings > General > **Photo stamp settings**.
+2. Type your name and tap **Save** (the name is also saved when you leave the screen). Leave it empty
+   to stamp only the date.
+3. Pick the date format, time, font, size, colour and position. The preview at the top shows the
+   result.
+4. Turn on **Stamp photos** on that screen, or the **Photo stamp** switch in Settings > General
+   (they are the same setting; off by default).
+5. Take photos. A few seconds after each photo is saved, the stamp is added to it.
+
+| Setting | Choices |
+|---|---|
+| Name | Any text, or empty for the date only |
+| Date format | `dd/MM/yyyy` (default), `MM/dd/yyyy`, `yyyy-MM-dd`, `d MMM yyyy`, `MMM d, yyyy`, `EEE d MMM yyyy`, `d MMMM yyyy`, `dd.MM.yy`, `'yy MM dd` (film camera style), or no date. Each is shown with today's date. |
+| Time | None (default), 24-hour (14:05), 12-hour (2:05 PM), or 24-hour with seconds |
+| Font | Sans serif (default), serif, monospace, condensed, light, typewriter, handwriting, casual or small caps |
+| Bold | Off (default) or on |
+| Size | Small, medium (default), large or extra large. Scaled to the photo, so it looks the same at any resolution. |
+| Colour | White (default), yellow, orange (film date), red or black, with a soft shadow |
 | Position | Top left, top right, bottom left or bottom right (default) |
 
-The settings screen shows a preview.
+With both a name and a date, the name is on the first line and the date (and time) on the second.
 
-How it works:
+Things to know:
 
-- The extension watches the photo library while the camera runs. When a new JPEG from the camera
-  has been finished and unchanged for 5 seconds, it draws the stamp on it and writes it back in
-  place, at JPEG quality 95. The original EXIF data (camera, settings, location, orientation) is
-  kept.
+- The stamp becomes part of the photo; the unstamped original is not kept.
+- Only photos taken while the stamp is on are stamped. Older photos are never changed.
 - The date is when the photo was taken, from its EXIF data.
-- The stamp is drawn upright for the way the photo is shown, whichever way the phone was held.
-- Only photos taken while the stamp is on are stamped. Older photos are never changed. The
-  unstamped original is not kept.
-- RAW (DNG) files are not stamped. A JPEG comment marks stamped photos, so a photo is never stamped
-  twice. If the camera replaces a photo after processing, the new version is stamped.
-- With **Save photos to a folder** also on, each photo is moved after it has been stamped.
+- The stamp is upright for the way the photo is shown, whichever way the phone was held.
+- Only JPEG photos are stamped, not RAW (DNG).
+- The photo is re-encoded at JPEG quality 95, so it may change slightly in size.
 - The camera's own thumbnail may show the photo without the stamp until it reloads.
+- Ultra HDR photos keep their HDR data (on Android 14 and later), but the stamp itself isn't adjusted
+  for HDR, so it can look a little brighter or dimmer on an HDR screen.
+- A very large photo that doesn't fit in memory is left unstamped.
 
-No app code is changed. The patch adds a startup provider, the settings screen and the two General
-rows.
+#### How it works
+
+- The extension watches the photo library while the camera runs. When a new JPEG of the app has been
+  unchanged for 5 seconds (the camera may first save a quick version and replace it when processing
+  finishes), it decodes it, draws the text and encodes it again.
+- The original EXIF segment (camera, settings, location, orientation) is put back into the new JPEG,
+  followed by a JPEG comment that marks it as stamped, so no photo is stamped twice. If the camera
+  later replaces the photo with a new version, the new version is stamped.
+- The photo is written back in place. If writing fails, the original is written back.
+- No app code is changed. The patch adds a startup content provider (it starts the watcher and serves
+  no data), the settings screen and the two General rows.
+
+### Save photos to a folder
+
+Moves each new photo to a folder you choose, on a USB drive, SD card or cloud storage, and removes it
+from the phone.
+
+**How to use it:**
+
+1. Open Settings > General > **Save photos to a folder**.
+2. Tap **Choose folder** and pick a folder in the system folder picker. Make or pick a folder inside
+   the drive; Android doesn't allow choosing the top level of a drive. A folder on the phone itself
+   saves no space.
+3. Turn on **Move new photos to the folder**. Turning it on without a folder opens the picker first.
+
+Things to know:
+
+- Pixel Camera still writes each photo to the phone first. When a new photo from the camera is
+  finished and hasn't changed for 4 seconds, it is copied to the folder. The copy's size is checked,
+  then the phone copy is deleted.
+- Only photos taken after the switch was turned on are moved. Videos are not moved.
+- If the folder can't be reached (for example, the USB drive is unplugged), photos stay on the phone,
+  and a message says so once. They are moved the next time the camera is open and the folder is
+  available.
+- After a photo is moved, the camera's thumbnail can't open it any more. Open it from the folder
+  instead.
+
+#### How it works
+
+The extension watches the photo library while the camera runs, copies each finished photo with the
+system's document API, checks the copy's size and deletes the phone copy. No app code is changed. The
+patch adds the settings row, the settings screen and a startup content provider (it starts the
+watcher and serves no data).
+
+## How the patches work together
+
+- **Photo stamp and Save photos to a folder:** the photo is stamped first, then moved. Save photos to a
+  folder waits for the stamp, for at most 90 seconds after the photo was taken.
+- **Burst and AutoSnap photos** are photos of the app too: Photo stamp stamps them and Save photos to a
+  folder moves them. Stamping is one photo at a time, so after a long burst it takes a while.
+- **Photo stamp and Save photos to a folder only work while Pixel Camera is running**, because they
+  watch for new photos from inside the app. A photo taken just before the camera is closed is handled
+  the next time the camera opens (Save photos to a folder) or may stay unstamped (Photo stamp).
+- **Focus magnifier, Manual focus in video and Focus distance readout** can be used together: drag the
+  video focus slider, read the distance at the top, and check sharpness in the magnifier.
+- **Bluetooth remote** needs no other patch, but is most useful with *Three quick access controls per
+  side* and the ported *Viewfinder Quick Access Controls*.
+- **Ported patches that replace whole classes** (10x zoom, Quick Access, Portrait): this repository's
+  patches that edit those classes make their edits in Morphe's finalize step, after every patch has
+  run, so they work in any combination.
+
+## Troubleshooting
+
+| Problem | What to do |
+|---|---|
+| Patching fails with "Could not find the General settings category" or another "Could not find …" | Make sure the APK is version `11.1.040.982810059.19` and the bundle is up to date. If it still fails, note which patch and message it shows. |
+| Patches show up twice, or patching fails in Camera Looks | Remove the Akshayykadam/Pixel-Camera bundle; its patches are already in this one. |
+| The third quick access slot doesn't show | Choose the ported *Viewfinder Quick Access Controls* patch as well, which unlocks the slot editor on Pixels before the Pixel 11. |
+| The save and erase buttons don't show | Open the Quick access panel; they show only while it is open. Check Settings > Quick access controls > Save and erase buttons. |
+| The magnifier says "Can't read the preview (3)" or another code | The preview frames couldn't be read. Note the whole message, including any text after the number. |
+| The magnifier shows the wrong spot, or is turned | Note which way it is off (shifted, turned or mirrored). |
+| Burst or AutoSnap says "Camera unavailable" | Close and reopen it. Another app may be using the camera. |
+| AutoSnap doesn't shoot | Hold steady at the sharpest point; the picture must stop changing for a moment. In manual focus, the sharpness must have risen, so start a little out of focus. Try "relaxed" in the settings. |
+| AutoSnap shoots too early | Choose "strict" in the settings. |
+| A bound Bluetooth button does nothing | Buttons work only with the camera screen open. Check the remote is on in Settings > General > Bluetooth remote, and bind the button again if the device was replaced. |
+| Photos aren't stamped | Check the switch, and that a name or date format is set (the preview says when there's nothing to stamp). Only JPEG photos taken while the camera is running are stamped. |
+
+Log lines are tagged `MorpheCamera`, `MorpheMagnifier`, `MorpheBurst`, `MorpheAutoSnap`,
+`MorphePhotoStamp`, `MorpheSaveToFolder`, `MorpheQuickAccess`, `MorpheBluetoothRemote` and
+`MorpheSettings` (`adb logcat -s <tag>`).
 
 ## Patches ported from Akshayykadam/Pixel-Camera
 
