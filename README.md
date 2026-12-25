@@ -626,18 +626,25 @@ watcher and serves no data).
 ### Choose the gallery app
 
 Opens the photo behind the thumbnail (the round preview next to the shutter) in the gallery app you
-choose, instead of Google Photos.
+choose, instead of Google Photos. That can be any gallery app, or a patched Google Photos installed
+under another package name, such as Morphe's `app.morphe.android.apps.photos`.
 
 **How to use it:**
 
 1. Open Settings > General > **Gallery app**.
 2. Tap an app in the list. It shows Google Photos (the default) and every installed app that can open
-   photos, such as Fossify Gallery, Simple Gallery, Aves or Samsung Gallery. A ✓ marks the chosen app.
+   photos, such as a patched Photos, Fossify Gallery, Aves or Samsung Gallery, each with its package
+   name under it (a patched Photos is also called "Photos"). A ✓ marks the chosen app.
 3. Take a photo and tap the thumbnail: it opens in that app.
 
 To go back to Google Photos, choose **Google Photos (default)**.
 
-Things to know:
+**A patched Google Photos** (any app that handles Google Photos' review actions) opens exactly like
+Google Photos: straight to the new photo, also while it is still processing, and in secure mode on the
+lock screen. Keep the stock Google Photos installed and enabled (on a Pixel it is a system app):
+Pixel Camera checks for it before it opens the thumbnail at all.
+
+Things to know for other gallery apps:
 
 - **Google Photos still opens while the phone is locked** (including the camera opened from the lock
   screen). Only Google Photos has the secure mode that shows just the photos you took in that session,
@@ -655,10 +662,15 @@ Things to know:
 - When the thumbnail is tapped, Pixel Camera builds an intent for Google Photos (a Photos-only review
   action with the photo's MediaStore URI) and starts it. The patch passes that intent through the
   extension (`GalleryApp`) first, at the start of the method that starts it (found by the
-  `photos:filmstrip_transition_view` transition name). With another app chosen, it becomes a plain
-  `ACTION_VIEW` of the same URI and type, for that app, with read access to it.
-- The manifest gets the settings screen and `<queries>` entries for apps that view images and videos,
-  which Android 11 and later need so the camera can see and start those apps.
+  `photos:filmstrip_transition_view` transition name).
+- If the chosen app handles that intent (a Google Photos build), only the package changes. The app also
+  gets read access to the photo and to the camera's "still processing" URI; Google Photos itself gets
+  that through Google's signature, which a patched build doesn't have.
+- Otherwise the intent becomes a plain `ACTION_VIEW` of the same URI and type, for that app, with read
+  access to it.
+- The manifest gets the settings screen and `<queries>` entries for apps that view images and videos
+  and for Google Photos' review actions, which Android 11 and later need so the camera can see and
+  start those apps.
 - This works with or without Camera Looks Backport, which has its own gallery hook that only acts on
   intents for Google Photos.
 

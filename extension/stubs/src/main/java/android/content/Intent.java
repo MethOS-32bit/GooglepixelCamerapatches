@@ -10,6 +10,8 @@ public class Intent {
     public static final int FLAG_ACTIVITY_NEW_TASK = 0x10000000;
     public Intent addFlags(int flags) { throw new RuntimeException(); }
     public android.net.Uri getData() { throw new RuntimeException(); }
+    public android.os.Parcelable getParcelableExtra(String name) { throw new RuntimeException(); }
+    public void setClipData(ClipData clip) { throw new RuntimeException(); }
     public static final String ACTION_VIEW = "android.intent.action.VIEW";
     public String getAction() { throw new RuntimeException(); }
     public Intent setAction(String action) { throw new RuntimeException(); }

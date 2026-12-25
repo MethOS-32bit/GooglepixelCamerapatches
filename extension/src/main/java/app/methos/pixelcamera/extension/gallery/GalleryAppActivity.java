@@ -51,9 +51,12 @@ public final class GalleryAppActivity extends Activity {
 
         TextView about = new TextView(this);
         about.setText("Choose the app that opens when you tap the photo thumbnail next to the shutter.\n\n"
-                + "When the phone is locked, Google Photos still opens, because only it can limit what you "
+                + "While the phone is locked, other gallery apps aren't used and Google Photos opens, because only it can limit what you "
                 + "see to the photos you just took. If the chosen app can't open a file (for example a "
-                + "video), Google Photos opens it instead.");
+                + "video), Google Photos opens it instead.\n\n"
+                + "A patched Google Photos installed under another package name (for example "
+                + "app.morphe.android.apps.photos) opens exactly like Google Photos, also on the lock "
+                + "screen.");
         about.setPadding(0, dp(12), 0, dp(16));
         column.addView(about);
 
@@ -140,7 +143,11 @@ public final class GalleryAppActivity extends Activity {
         String chosen = GalleryApp.chosenPackage(this);
         if (chosen.equals(GalleryApp.GOOGLE_PHOTOS)) chosen = "";
         for (int i = 0; i < rows.size(); i++) {
-            rows.get(i).setText((packages.get(i).equals(chosen) ? CHECK : NO_CHECK) + labels.get(i));
+            String packageName = packages.get(i);
+            String text = (packageName.equals(chosen) ? CHECK : NO_CHECK) + labels.get(i);
+            // Two apps can have the same name (a patched Google Photos is also "Photos").
+            if (!packageName.isEmpty()) text += "\n" + NO_CHECK + packageName;
+            rows.get(i).setText(text);
         }
     }
 

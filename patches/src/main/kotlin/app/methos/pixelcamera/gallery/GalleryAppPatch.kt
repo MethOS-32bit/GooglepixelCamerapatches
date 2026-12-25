@@ -17,14 +17,15 @@ import org.w3c.dom.Element
  * instead of Google Photos.
  *
  * App changes:
- *  - The manifest gets the "Gallery app" screen (extension gallery.GalleryAppActivity), and a
- *    <queries> entry for apps that view images and videos, so the camera can list them and start
- *    them (Android 11+ package visibility).
+ *  - The manifest gets the "Gallery app" screen (extension gallery.GalleryAppActivity), and
+ *    <queries> entries for apps that view images and videos and for Google Photos' review actions,
+ *    so the camera can list and start them (Android 11+ package visibility).
  *  - Settings > General gets a "Gallery app" row that opens that screen.
  *  - The method that starts the thumbnail's review intent (in the class that uses the
  *    "photos:filmstrip_transition_view" transition name; (Intent, View, Bitmap) → boolean) passes
- *    the intent through GalleryApp.configureReviewIntent first. That turns it into a plain VIEW
- *    intent for the chosen app, or leaves it for Google Photos.
+ *    the intent through GalleryApp.configureReviewIntent first. For a Google Photos build under
+ *    another package name (such as a patched Photos) it only changes the package; for any other app
+ *    it becomes a plain VIEW intent. With nothing chosen it is left for Google Photos.
  *
  * The hook is added in finalize at the start of the method, so it runs before the Pro Manual
  * Controls patch's own hook there (which only acts on intents for Google Photos).
@@ -64,6 +65,22 @@ private val galleryAppResourcePatch = resourcePatch {
 
             val queries = manifest.getElementsByTagName("queries").item(0) as? Element
                 ?: manifest.createElement("queries").also { root.insertBefore(it, application) }
+            // Google Photos builds under another package name (such as a patched Photos) handle the
+            // review actions Pixel Camera uses for Google Photos.
+            listOf(
+                "android.provider.action.REVIEW",
+                "android.provider.action.REVIEW_SECURE",
+                "com.google.android.apps.photos.mars.api.ACTION_REVIEW",
+                "com.google.android.apps.photos.mars.api.ACTION_REVIEW_SECURE",
+            ).forEach { action ->
+                queries.appendChild(
+                    manifest.createElement("intent").apply {
+                        appendChild(manifest.createElement("action").apply {
+                            setAttribute("android:name", action)
+                        })
+                    },
+                )
+            }
             listOf("image/*", "video/*").forEach { mimeType ->
                 queries.appendChild(
                     manifest.createElement("intent").apply {

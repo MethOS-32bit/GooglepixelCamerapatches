@@ -10,5 +10,6 @@ public abstract class Context {
     public abstract Context getApplicationContext();
     public abstract Object getSystemService(String name);
     public android.content.pm.PackageManager getPackageManager() { throw new RuntimeException(); }
+    public void grantUriPermission(String toPackage, android.net.Uri uri, int modeFlags) { throw new RuntimeException(); }
     public static final String KEYGUARD_SERVICE = "keyguard";
 }
