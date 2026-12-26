@@ -28,6 +28,7 @@ fix for zoom buttons that ignore taps. The bundle also includes 13 patches porte
 - Photos: [Photo stamp](#photo-stamp), [Save photos to a folder](#save-photos-to-a-folder),
   [Choose the gallery app](#choose-the-gallery-app)
 - [Debug log](#debug-log)
+- [Google Photos: Remove share limit](#google-photos-remove-share-limit)
 - [How the patches work together](#how-the-patches-work-together)
 - [Troubleshooting](#troubleshooting)
 - [Patches ported from Akshayykadam/Pixel-Camera](#patches-ported-from-akshayykadampixel-camera)
@@ -77,6 +78,7 @@ This repository's patches:
 | [Replace Camera Coach with focus button](#replace-camera-coach-with-focus-button) | Turns the Camera Coach button into an Auto / Near / Far focus button | Settings > General > Focus button instead of Camera Coach | No |
 | [Lock quick access controls open](#lock-quick-access-controls-open) | Keeps the Quick access panel open on the viewfinder | Settings > General > Keep quick access controls open | No |
 | [Voice control](#voice-control) | Tap the mic and say a command, recognised offline: shutter, record, zoom, focus, modes, sliders and any setting by name | Mic button on the viewfinder; Settings > General > Voice control | Yes (the mic button shows) |
+| [Remove share limit](#google-photos-remove-share-limit) (Google Photos) | Share more than 200 items from Google Photos to other apps | Nothing to set | Yes |
 | [Debug log](#debug-log) | Writes a troubleshooting file to Download/PixelCameraPatches | Settings > General > Debug log | No |
 | [Burst camera](#burst-camera) | A burst camera: hold the shutter for hundreds of photos | **Burst** in the mode bar; Settings > General > Burst camera | Yes |
 | [AutoSnap](#autosnap) | A camera with an always-on magnifier whose shutter waits for perfect focus | **AutoSnap** in the mode bar; Settings > General > AutoSnap camera | Yes |
@@ -804,6 +806,35 @@ Things to know for other gallery apps:
   start those apps.
 - This works with or without Camera Looks Backport, which has its own gallery hook that only acts on
   intents for Google Photos.
+
+## Google Photos: Remove share limit
+
+A patch for **Google Photos** (not Pixel Camera), in the same bundle. Developed on Google Photos
+8.3.0.1035852144.
+
+Google Photos refuses to share more than 200 items to other apps: "Selection too large. You can share up
+to 200 items this way." With this patch there is no count limit when sharing to apps (Quick Share, a
+file manager, a messaging app…).
+
+**How to use it:** in UP Manager, patch the Google Photos APK (the APKM bundle is fine) with
+**Remove share limit**, together with the patches you already use for Photos from their own bundle, and
+install it over your patched Photos.
+
+Things to know:
+
+- **Create link** keeps its limit of 500: Google's servers make the link and would refuse more.
+- Photos still checks the actual size of the share: Android can only pass so much to another app at
+  once. That check shows a similar "Selection too large" dialog, at roughly 800 to 2000 items depending
+  on the items. Share in batches below that.
+- The receiving app has to cope with that many items; some apps take a while.
+
+#### How it works
+
+The 200 is a server-set flag read by a static getter, next to the getter for the link limit, in the
+method that shows the "selection_too_large_tag" dialog with its "is_share_by_link" argument. The patch
+finds that method by those strings and sets the share limit (the second getter's result, before the
+selection is counted) to the largest number. The separate check on the share request's size (256 KB)
+is left as it is, because passing more makes Android refuse the share.
 
 ## Debug log
 

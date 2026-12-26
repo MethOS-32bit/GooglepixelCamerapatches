@@ -33,4 +33,18 @@ object Constants {
         appIconColor = 0x1A73E8,
         targets = listOf(AppTarget(version = "11.1.040.982810059.19")),
     )
+
+    const val GOOGLE_PHOTOS_PACKAGE = "com.google.android.apps.photos"
+
+    val COMPATIBILITY_GOOGLE_PHOTOS = Compatibility(
+        name = "Google Photos",
+        packageName = GOOGLE_PHOTOS_PACKAGE,
+        apkFileType = ApkFileType.APKM,
+        appIconColor = 0x4285F4,
+        targets = listOf(
+            AppTarget(version = "8.3.0.1035852144"),
+            // Found by strings and code shape, not obfuscated names.
+            AppTarget(version = null, isExperimental = true),
+        ),
+    )
 }
