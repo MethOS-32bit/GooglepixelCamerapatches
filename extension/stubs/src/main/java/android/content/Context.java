@@ -15,4 +15,6 @@ public abstract class Context {
     public static final String KEYGUARD_SERVICE = "keyguard";
     public static final String CLIPBOARD_SERVICE = "clipboard";
     public int checkSelfPermission(String permission) { throw new RuntimeException(); }
+    public static final String CAMERA_SERVICE = "camera";
+    public java.io.File getDataDir() { throw new RuntimeException(); }
 }

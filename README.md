@@ -27,6 +27,7 @@ fix for zoom buttons that ignore taps. The bundle also includes 13 patches porte
 - Extra cameras: [Burst camera](#burst-camera), [AutoSnap](#autosnap)
 - Photos: [Photo stamp](#photo-stamp), [Save photos to a folder](#save-photos-to-a-folder),
   [Choose the gallery app](#choose-the-gallery-app)
+- [Debug log](#debug-log)
 - [How the patches work together](#how-the-patches-work-together)
 - [Troubleshooting](#troubleshooting)
 - [Patches ported from Akshayykadam/Pixel-Camera](#patches-ported-from-akshayykadampixel-camera)
@@ -75,6 +76,7 @@ This repository's patches:
 | [Focus options in all photo modes](#focus-options-in-all-photo-modes) | Night Sight's Auto / Near / Far focus in every photo mode | Each photo mode's settings sheet | Yes (Auto) |
 | [Replace Camera Coach with focus button](#replace-camera-coach-with-focus-button) | Turns the Camera Coach button into an Auto / Near / Far focus button | Settings > General > Focus button instead of Camera Coach | No |
 | [Voice control](#voice-control) | Tap the mic and say a command, recognised offline: shutter, record, zoom, focus, modes, sliders and any setting by name | Mic button on the viewfinder; Settings > General > Voice control | Yes (the mic button shows) |
+| [Debug log](#debug-log) | Writes a troubleshooting file to Download/PixelCameraPatches | Settings > General > Debug log | No |
 | [Burst camera](#burst-camera) | A burst camera: hold the shutter for hundreds of photos | **Burst** in the mode bar; Settings > General > Burst camera | Yes |
 | [AutoSnap](#autosnap) | A camera with an always-on magnifier whose shutter waits for perfect focus | **AutoSnap** in the mode bar; Settings > General > AutoSnap camera | Yes |
 | [Photo stamp](#photo-stamp) | Stamps your name and the date in a corner of each photo | Settings > General > Photo stamp | No |
@@ -99,6 +101,7 @@ The 13 ported patches are listed in
 | Save photos to a folder | Opens a screen | Save photos to a folder |
 | Gallery app | Opens a screen | Choose the gallery app |
 | Voice control | Opens a screen with the command list | Voice control |
+| Debug log | Switch, off by default | Debug log |
 | Burst camera | Opens the burst settings | Burst camera |
 | AutoSnap camera | Opens the AutoSnap settings | AutoSnap |
 | Bluetooth remote | Opens a screen | Bluetooth remote for quick access controls |
@@ -765,6 +768,43 @@ Things to know for other gallery apps:
 - This works with or without Camera Looks Backport, which has its own gallery hook that only acts on
   intents for Google Photos.
 
+## Debug log
+
+A troubleshooting file to send when something doesn't work.
+
+**How to use it:** turn on Settings > General > **Debug log**. A message shows the file's name. Then
+close the camera completely (swipe it away from recent apps), open it again, and do what goes wrong.
+The file is in your Downloads, in the **PixelCameraPatches** folder, named
+`pixel-camera-debug-<date>-<time>.txt`; share it from the Files app. Turn the switch off when you're
+done: while it is on, each camera start writes a new file.
+
+What the file holds:
+
+- **Phone and app:** model, Android version and security patch, build, language, Pixel Camera's package
+  and version.
+- **Patches:** the screens and services the patches added to the app (which patches are in), and which
+  patch features are switched on.
+- **Permissions:** camera, microphone, location, photos, notifications, Bluetooth.
+- **Settings:** every setting of the camera and of the patches.
+- **Speech recognition:** what the phone offers, the voice input screens and recognition services, and
+  the voice control log so far.
+- **Cameras:** each camera and lens: front or back, closest focus, focal lengths, zoom range, hardware
+  level.
+- **The live log:** everything the camera app logs while it runs (every patch's lines, the app's own
+  lines, errors and crashes), until the camera is closed or the switch is turned off. A file stops at
+  40 MB.
+
+The file stays on the phone; nothing is sent anywhere. It holds no photos, but the settings list may
+include things like a photo stamp name.
+
+#### How it works
+
+A startup provider starts the extension (`debug.DebugLog`) when the camera app starts. If the switch is
+on, it creates the file through `MediaStore.Downloads` (no storage permission needed), writes the report,
+then runs `logcat --pid=<the camera's process>` and copies its output into the file. A crash handler
+adds the stack trace of a crash before the app closes. Turning the switch off stops the log and closes
+the file.
+
 ## How the patches work together
 
 - **Photo stamp and Save photos to a folder:** the photo is stamped first, then moved. Save photos to a
@@ -788,6 +828,7 @@ Things to know for other gallery apps:
 
 | Problem | What to do |
 |---|---|
+| Something doesn't work and you want to report it | Patch with *Debug log*, turn it on in Settings > General, restart the camera, repeat the problem, and send the file from Download/PixelCameraPatches. |
 | Patching fails with "Could not find the General settings category" or another "Could not find …" | Make sure the APK is version `11.1.040.982810059.19` and the bundle is up to date. If it still fails, note which patch and message it shows. |
 | Patches show up twice, or patching fails in Camera Looks | Remove the Akshayykadam/Pixel-Camera bundle; its patches are already in this one. |
 | The third quick access slot doesn't show | Choose the ported *Viewfinder Quick Access Controls* patch as well, which unlocks the slot editor on Pixels before the Pixel 11. |
@@ -807,7 +848,7 @@ Things to know for other gallery apps:
 | Photos aren't stamped | Check the switch, and that a name or date format is set (the preview says when there's nothing to stamp). Only JPEG photos taken while the camera is running are stamped. |
 
 Log lines are tagged `MorpheCamera`, `MorpheMagnifier`, `MorpheBurst`, `MorpheAutoSnap`,
-`MorphePhotoStamp`, `MorpheSaveToFolder`, `MorpheGallery`, `MorpheQuickAccess`, `MorpheBluetoothRemote`, `MorpheVoice` and
+`MorphePhotoStamp`, `MorpheSaveToFolder`, `MorpheGallery`, `MorpheQuickAccess`, `MorpheBluetoothRemote`, `MorpheVoice`, `MorpheDebugLog` and
 `MorpheSettings` (`adb logcat -s <tag>`).
 
 ## Patches ported from Akshayykadam/Pixel-Camera

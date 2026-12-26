@@ -10,4 +10,8 @@ public final class CameraCharacteristics {
     public static final Key<int[]> CONTROL_AF_AVAILABLE_MODES = null;
     public static final class Key<T> {}
     public <T> T get(Key<T> key) { throw new RuntimeException(); }
+    public static final Key<float[]> LENS_INFO_AVAILABLE_FOCAL_LENGTHS = null;
+    public static final Key<android.util.Range<Float>> CONTROL_ZOOM_RATIO_RANGE = null;
+    public static final Key<Integer> INFO_SUPPORTED_HARDWARE_LEVEL = null;
+    public java.util.Set<String> getPhysicalCameraIds() { throw new RuntimeException(); }
 }
