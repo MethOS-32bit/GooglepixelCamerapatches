@@ -26,7 +26,12 @@ public final class VoiceSettingsActivity extends Activity {
             {"Photos and videos",
                     "“Take a photo”, “cheese”, “shoot”", "Presses the shutter",
                     "“Start recording”, “record”", "Starts a video (switches to Video first if needed)",
-                    "“Stop”, “stop recording”, “cut”", "Stops the video"},
+                    "“Stop”, “stop recording”, “cut”", "Stops the video (or a timer, series or interval)",
+                    "“Take a photo in 5 seconds”, “countdown 10”", "A photo after a countdown",
+                    "“Take 10 photos”, “take 5 photos every 2 seconds”", "A series of photos (1 second apart unless you say)",
+                    "“Take a photo every 30 seconds”, “interval 1 minute”", "Interval shooting until you say “stop”",
+                    "“Record for 30 seconds”, “record 2 minutes”", "A video that stops by itself",
+                    "“Cancel”", "Stops a countdown, series, interval or timed video"},
             {"Zoom",
                     "“Zoom 5”, “zoom two point five”, “10x”", "Zooms to that, within what the camera allows",
                     "“Zoom in”, “zoom out”", "Zooms 1.5× closer or wider",
@@ -40,7 +45,9 @@ public final class VoiceSettingsActivity extends Activity {
                     "“Brightness 60”, “set shadows to 30 percent”", "Moves a slider on the Quick access panel",
                     "“Brightness up”, “lower white balance”", "Moves it one step (see Step size)",
                     "“Shadows max”, “brightness reset”", "Maximum, minimum or middle",
-                    "“Open controls”, “close controls”", "Opens or closes the panel"},
+                    "“Open controls”, “close controls”", "Opens or closes the panel",
+                    "“Lock controls”, “unlock controls”", "Keeps the panel open, or lets it close again "
+                            + "(with the Lock quick access controls open patch)"},
             {"Camera and modes",
                     "“Switch camera”, “selfie”, “back camera”", "Switches between the front and back cameras",
                     "“Night Sight”, “portrait mode”, “video”, “photo mode”, “slow motion”, “time lapse”, "
@@ -50,6 +57,12 @@ public final class VoiceSettingsActivity extends Activity {
                     + "on Pixel Camera's settings panel",
                     "“Grid”, “top shot”, “ratio 16 by 9”, “turn on frame”", "Taps the button or option with that name",
                     "“Tap …”, “turn on …”, “turn off …”", "The same, for anything with a name on screen"},
+            {"Several at once",
+                    "“Zoom 2 then take a photo”", "Commands joined by “then” or “and” run one after another",
+                    "“Night Sight and then take a photo”", "Waits for the mode to change before the next"},
+            {"Listening",
+                    "“Keep listening”", "Keeps listening after this command (the mic turns green)",
+                    "“Stop listening”, “that's all”, “go to sleep”", "Stops keep listening"},
             {"Help",
                     "“Help”, “what can I say”", "Opens this screen"},
     };
@@ -79,6 +92,35 @@ public final class VoiceSettingsActivity extends Activity {
             }
         });
         list.addView(show);
+
+        Switch keep = new Switch(this);
+        keep.setText("Keep listening");
+        keep.setTextSize(17);
+        keep.setChecked(VoiceSettings.keepListening(this));
+        keep.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
+            @Override
+            public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
+                VoiceSettings.setKeepListening(VoiceSettingsActivity.this, isChecked);
+            }
+        });
+        list.addView(keep);
+        list.addView(text("One tap on the mic keeps it listening (green) and runs command after command until "
+                + "you tap it again or say “stop listening”. It stops when you leave the camera. "
+                + "Android plays a short sound each time listening restarts on some phones.", 14, 0));
+
+        Switch wake = new Switch(this);
+        wake.setText("Only after “camera”");
+        wake.setTextSize(17);
+        wake.setChecked(VoiceSettings.wakeWord(this));
+        wake.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
+            @Override
+            public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
+                VoiceSettings.setWakeWord(VoiceSettingsActivity.this, isChecked);
+            }
+        });
+        list.addView(wake);
+        list.addView(text("While keep listening is on, act only on what starts with “camera” (“camera, take a "
+                + "photo”), so talking near the phone doesn't trigger anything.", 14, 0));
 
         list.addView(text("Tap the mic button at the top left of the viewfinder, then say one command. "
                 + "It turns red while it listens. Speech is recognised on the phone, without the internet. "

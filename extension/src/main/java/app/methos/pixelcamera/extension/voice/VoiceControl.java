@@ -61,6 +61,7 @@ public final class VoiceControl {
     private static final int BUTTON_MARGIN_DP = 14;
     private static final int IDLE_COLOR = 0x80000000;
     private static final int LISTENING_COLOR = 0xE6D93025;
+    private static final int CONTINUOUS_COLOR = 0xE61E8E3E;
     private static final long LABEL_MS = 2500;
     private static final int PERMISSION_REQUEST = 0x4D56;
 
@@ -82,6 +83,10 @@ public final class VoiceControl {
     private static Session session;
     /** What the voice input screen heard, for the camera when it is back. */
     private static ArrayList<String> pendingGuesses;
+    /** Keep listening with the voice input screen (survives the camera pausing for it). */
+    private static boolean continuousScreen;
+    /** Recognition has given a result at least once in this process. */
+    private static boolean recognitionWorked;
 
     private VoiceControl() {
     }
@@ -111,6 +116,8 @@ public final class VoiceControl {
     /** Results from {@link VoiceInputActivity}; carried out once the camera is back on screen. */
     static void onVoiceInputResults(ArrayList<String> guesses) {
         pendingGuesses = guesses == null || guesses.isEmpty() ? null : guesses;
+        // Cancelling the voice input screen ends keep listening.
+        if (pendingGuesses == null) continuousScreen = false;
     }
 
     /** Pixel Camera's zoom controller was created. */
@@ -147,6 +154,14 @@ public final class VoiceControl {
         private List<Setup> setups;
         private int attempt;
         private boolean heardSpeech;
+        /** Keep listening: listen again after each command until the mic is tapped. */
+        private boolean continuous;
+        /** Errors in a row while keeping listening. */
+        private int continuousErrors;
+        /** Timers, photo series and intervals, so "cancel" can stop them. */
+        private final List<Runnable> jobs = new ArrayList<Runnable>();
+        /** A "record for" recording is running. */
+        private boolean timedRecording;
         private boolean listening;
         private boolean resumed;
         private int buttonX = Integer.MIN_VALUE;
@@ -189,6 +204,15 @@ public final class VoiceControl {
                         if (resumed) handleGuesses(guesses);
                     }
                 }, 1200);
+                if (continuousScreen) {
+                    // Keep listening with the voice input screen: open it again after the command.
+                    main.postDelayed(new Runnable() {
+                        @Override
+                        public void run() {
+                            if (resumed && continuousScreen && jobs.isEmpty()) openVoiceInputScreen();
+                        }
+                    }, 3500);
+                }
             }
             if (VoiceSettings.showButton(activity)) {
                 attachButton();
@@ -202,6 +226,9 @@ public final class VoiceControl {
         void pause() {
             resumed = false;
             main.removeCallbacks(place);
+            continuous = false;
+            timedRecording = false;
+            cancelJobs();
             stopListening();
         }
 
@@ -232,7 +259,9 @@ public final class VoiceControl {
                 @Override
                 public void onClick(View v) {
                     v.performHapticFeedback(HapticFeedbackConstants.CONFIRM);
-                    if (listening) stopListening();
+                    if (continuous || continuousScreen) stopContinuous();
+                    else if (listening) stopListening();
+                    else if (VoiceSettings.keepListening(activity)) startContinuous();
                     else listen();
                 }
             });
@@ -304,8 +333,9 @@ public final class VoiceControl {
 
         private void setListening(boolean on) {
             listening = on;
-            if (icon != null) icon.setBackgroundColor(on ? LISTENING_COLOR : IDLE_COLOR);
-            if (button != null) button.setContentDescription(on ? "Stop listening" : "Voice command");
+            boolean keep = continuous || continuousScreen;
+            if (icon != null) icon.setBackgroundColor(keep ? CONTINUOUS_COLOR : on ? LISTENING_COLOR : IDLE_COLOR);
+            if (button != null) button.setContentDescription(keep || on ? "Stop listening" : "Voice command");
         }
 
         // endregion
@@ -350,7 +380,7 @@ public final class VoiceControl {
                 recognizer.startListening(recognizerIntent(setup.language));
                 VoiceLog.add("Listening with " + setup);
                 setListening(true);
-                show("Listening…", 8000);
+                if (!continuous) show("Listening…", 8000);
             } catch (Throwable t) {
                 VoiceLog.add("Could not start listening with " + setup, t);
                 destroyRecognizer();
@@ -407,26 +437,164 @@ public final class VoiceControl {
             }
             ArrayList<String> guesses = results == null ? null
                     : results.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
+            recognitionWorked = true;
+            continuousErrors = 0;
             handleGuesses(guesses);
+            if (continuous) listenAgain(700);
         }
 
         void handleGuesses(List<String> guesses) {
             if (guesses == null || guesses.isEmpty()) {
-                show("Didn't catch that");
+                if (!continuous) show("Didn't catch that");
                 return;
             }
             VoiceLog.add("Heard " + guesses);
-            VoiceCommands.Command command = VoiceCommands.parse(guesses);
-            if (command == null) {
-                show("“" + guesses.get(0) + "”: not a command");
+            if (continuous && VoiceSettings.wakeWord(activity)) {
+                // Only what starts with the wake word: "camera, take a photo".
+                List<String> addressed = new ArrayList<String>();
+                for (String guess : guesses) {
+                    String lower = guess.toLowerCase(Locale.ROOT).trim();
+                    if (lower.matches("^(hey |ok |okay )?(camera|pixel)\\b.*")) addressed.add(guess);
+                }
+                if (addressed.isEmpty()) return;
+                guesses = addressed;
+            }
+            final List<VoiceCommands.Command> commands = VoiceCommands.parseAll(guesses);
+            final String heard = guesses.get(0);
+            if (commands == null) {
+                show("“" + heard + "”: not a command");
                 return;
             }
-            try {
-                perform(command, guesses.get(0));
-            } catch (Throwable t) {
-                VoiceLog.add("Command failed: " + command, t);
-                show("“" + guesses.get(0) + "” didn't work");
+            // One after another; a mode change needs the camera to settle before the next.
+            long delay = 0;
+            for (final VoiceCommands.Command command : commands) {
+                Runnable run = new Runnable() {
+                    @Override
+                    public void run() {
+                        if (!resumed) return;
+                        try {
+                            perform(command, heard);
+                        } catch (Throwable t) {
+                            VoiceLog.add("Command failed: " + command, t);
+                            show("“" + heard + "” didn't work");
+                        }
+                    }
+                };
+                if (delay == 0) run.run();
+                else main.postDelayed(run, delay);
+                boolean slow = command.type == VoiceCommands.MODE || command.type == VoiceCommands.SWITCH_CAMERA
+                        || command.type == VoiceCommands.RECORD_START;
+                delay += slow ? 1600 : 800;
             }
+        }
+
+        // Keep listening
+
+        private void startContinuous() {
+            if (VoiceSettings.useVoiceInputScreen(activity)) {
+                continuousScreen = true;
+                setListening(listening);
+                show("Listening for commands · tap the mic to stop", 3000);
+                openVoiceInputScreen();
+                return;
+            }
+            continuous = true;
+            continuousErrors = 0;
+            setListening(listening);
+            show("Listening for commands · tap the mic or say “stop listening” to stop", 3500);
+            if (!listening) listen();
+        }
+
+        private void stopContinuous() {
+            boolean was = continuous || continuousScreen;
+            continuous = false;
+            continuousScreen = false;
+            stopListening();
+            if (was) show("Stopped listening");
+        }
+
+        private void listenAgain(long delay) {
+            main.postDelayed(new Runnable() {
+                @Override
+                public void run() {
+                    if (resumed && continuous && !listening) listen();
+                }
+            }, delay);
+        }
+
+        // Timers, series and intervals
+
+        private void schedule(final Runnable action, long delay) {
+            Runnable job = new Runnable() {
+                @Override
+                public void run() {
+                    jobs.remove(this);
+                    if (resumed) action.run();
+                }
+            };
+            jobs.add(job);
+            main.postDelayed(job, delay);
+        }
+
+        private boolean cancelJobs() {
+            boolean any = !jobs.isEmpty();
+            for (Runnable job : jobs) main.removeCallbacks(job);
+            jobs.clear();
+            return any;
+        }
+
+        private void stopJobs(String done, String nothing) {
+            boolean recording = timedRecording;
+            timedRecording = false;
+            if (cancelJobs()) {
+                if (recording) shutter();
+                show(done);
+            } else if (nothing != null) {
+                show(nothing);
+            }
+        }
+
+        private void countdown(final int seconds) {
+            for (int left = seconds; left >= 1; left--) {
+                final int shown = left;
+                schedule(new Runnable() {
+                    @Override
+                    public void run() {
+                        show("Photo in " + shown + "…", 1100);
+                    }
+                }, (seconds - left) * 1000L);
+            }
+            schedule(new Runnable() {
+                @Override
+                public void run() {
+                    show("Shutter");
+                    shutter();
+                }
+            }, seconds * 1000L);
+        }
+
+        private void series(final int count, final float every) {
+            for (int i = 0; i < count; i++) {
+                final int number = i + 1;
+                schedule(new Runnable() {
+                    @Override
+                    public void run() {
+                        show("Photo " + number + " of " + count + (number < count ? " · say “cancel” to stop" : ""), 1500);
+                        shutter();
+                    }
+                }, Math.round(i * every * 1000));
+            }
+        }
+
+        private void interval(final float every, final int number) {
+            schedule(new Runnable() {
+                @Override
+                public void run() {
+                    show("Interval photo " + number + " · every " + formatSeconds(every) + " · say “stop” to end", 2000);
+                    shutter();
+                    interval(every, number + 1);
+                }
+            }, number == 1 ? 0 : Math.round(every * 1000));
         }
 
         /** Android's own "Speak now" screen, over the camera; the command runs when the camera is back. */
@@ -448,6 +616,26 @@ public final class VoiceControl {
             }
             VoiceLog.add("Recognition error " + error + " (" + errorName(error) + ") with "
                     + (setups == null ? "?" : setups.get(attempt)));
+            if (continuous) {
+                setListening(false);
+                if (error == SpeechRecognizer.ERROR_NO_MATCH || error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT) {
+                    // Silence or other talk: just listen again.
+                    listenAgain(300);
+                    return;
+                }
+                if (recognitionWorked && error != SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) {
+                    // It worked before: a passing problem (busy, restarted too soon, mic used by a video).
+                    destroyRecognizer();
+                    if (++continuousErrors <= 6) {
+                        listenAgain(1000L * continuousErrors);
+                        return;
+                    }
+                    continuous = false;
+                    setListening(false);
+                    show("Stopped listening: " + errorName(error) + " (" + error + ")", 4000);
+                    return;
+                }
+            }
             boolean setupProblem = error == 1 || error == 2 || error == 4 || error == 5
                     || error == 10 || error == 11 || error == 12 || error == 13;
             if (setupProblem && listening) {
@@ -566,7 +754,10 @@ public final class VoiceControl {
                     }
                     break;
                 case VoiceCommands.RECORD_STOP:
-                    if (CameraRequests.isVideoMode()) {
+                    if (!jobs.isEmpty()) {
+                        // "Stop" ends a timer, series, interval or timed recording first.
+                        stopJobs("Stopped", null);
+                    } else if (CameraRequests.isVideoMode()) {
                         show("Stop");
                         shutter();
                     } else {
@@ -623,6 +814,57 @@ public final class VoiceControl {
                 case VoiceCommands.MODE:
                     mode(command.subject, true);
                     break;
+                case VoiceCommands.SHUTTER_DELAY:
+                    cancelJobs();
+                    countdown(Math.max(1, Math.round(command.value)));
+                    break;
+                case VoiceCommands.SHUTTER_SERIES:
+                    cancelJobs();
+                    series(Math.round(command.value), command.interval);
+                    break;
+                case VoiceCommands.INTERVAL:
+                    cancelJobs();
+                    interval(command.interval, 1);
+                    break;
+                case VoiceCommands.RECORD_FOR: {
+                    cancelJobs();
+                    boolean switching = !CameraRequests.isVideoMode();
+                    perform(new VoiceCommands.Command(VoiceCommands.RECORD_START, null, 0), heard);
+                    timedRecording = true;
+                    final long ms = Math.round(command.value * 1000) + (switching ? 1500 : 0);
+                    schedule(new Runnable() {
+                        @Override
+                        public void run() {
+                            timedRecording = false;
+                            show("Stop");
+                            shutter();
+                        }
+                    }, ms);
+                    show("Recording for " + formatSeconds(command.value), 2500);
+                    break;
+                }
+                case VoiceCommands.CANCEL:
+                    stopJobs("Cancelled", "Nothing to cancel");
+                    break;
+                case VoiceCommands.LISTEN_STOP:
+                    if (continuous || continuousScreen) stopContinuous();
+                    else show("Not listening");
+                    break;
+                case VoiceCommands.LISTEN_START:
+                    if (!continuous && !continuousScreen) startContinuous();
+                    break;
+                case VoiceCommands.LOCK_PANEL:
+                case VoiceCommands.UNLOCK_PANEL: {
+                    boolean lock = command.type == VoiceCommands.LOCK_PANEL;
+                    if (!app.methos.pixelcamera.extension.quickaccess.QuickAccessLock.enabled()) {
+                        show("Add the “Lock quick access controls open” patch for this");
+                    } else {
+                        app.methos.pixelcamera.extension.quickaccess.QuickAccessLock.setLocked(lock);
+                        if (!lock) panel(false);
+                        show(lock ? "Quick access controls locked open" : "Quick access controls unlocked");
+                    }
+                    break;
+                }
                 case VoiceCommands.HELP:
                     openSettings();
                     break;
@@ -1104,6 +1346,11 @@ public final class VoiceControl {
             case 15: return "cannot listen to download events";
             default: return "unknown";
         }
+    }
+
+    static String formatSeconds(float seconds) {
+        if (seconds >= 60 && seconds % 60 == 0) return (int) (seconds / 60) + " min";
+        return (seconds == (int) seconds ? String.valueOf((int) seconds) : String.valueOf(seconds)) + " s";
     }
 
     static String formatZoom(float zoom) {

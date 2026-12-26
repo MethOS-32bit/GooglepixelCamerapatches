@@ -11,6 +11,8 @@ final class VoiceSettings {
     private static final String KEY_SHOW_BUTTON = "show_button";
     private static final String KEY_STEP = "step_percent";
     private static final String KEY_VOICE_INPUT_SCREEN = "voice_input_screen";
+    private static final String KEY_KEEP_LISTENING = "keep_listening";
+    private static final String KEY_WAKE_WORD = "wake_word";
 
     static final int[] STEPS = {5, 10, 20};
 
@@ -55,5 +57,27 @@ final class VoiceSettings {
     static void setUseVoiceInputScreen(Context context, boolean use) {
         SharedPreferences prefs = prefs(context);
         if (prefs != null) prefs.edit().putBoolean(KEY_VOICE_INPUT_SCREEN, use).apply();
+    }
+
+    /** Tapping the mic keeps listening, command after command, until it is tapped again. */
+    static boolean keepListening(Context context) {
+        SharedPreferences prefs = prefs(context);
+        return prefs != null && prefs.getBoolean(KEY_KEEP_LISTENING, false);
+    }
+
+    static void setKeepListening(Context context, boolean keep) {
+        SharedPreferences prefs = prefs(context);
+        if (prefs != null) prefs.edit().putBoolean(KEY_KEEP_LISTENING, keep).apply();
+    }
+
+    /** While keeping listening, only act on what starts with "camera" (or "hey camera", "pixel"). */
+    static boolean wakeWord(Context context) {
+        SharedPreferences prefs = prefs(context);
+        return prefs != null && prefs.getBoolean(KEY_WAKE_WORD, false);
+    }
+
+    static void setWakeWord(Context context, boolean on) {
+        SharedPreferences prefs = prefs(context);
+        if (prefs != null) prefs.edit().putBoolean(KEY_WAKE_WORD, on).apply();
     }
 }

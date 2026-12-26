@@ -31,6 +31,15 @@ public final class VoiceCommands {
     public static final int MODE = 18;            // subject = mode name as on screen
     public static final int TAP = 19;             // subject = label, setting = optional setting name
     public static final int HELP = 20;
+    public static final int SHUTTER_DELAY = 21;   // value = seconds
+    public static final int SHUTTER_SERIES = 22;  // value = photos, interval = seconds between
+    public static final int INTERVAL = 23;        // interval = seconds between photos, until stopped
+    public static final int RECORD_FOR = 24;      // value = seconds
+    public static final int CANCEL = 25;          // stops timers, series and intervals
+    public static final int LISTEN_STOP = 26;
+    public static final int LISTEN_START = 27;
+    public static final int LOCK_PANEL = 28;
+    public static final int UNLOCK_PANEL = 29;
 
     /** A parsed command. */
     public static final class Command {
@@ -41,6 +50,8 @@ public final class VoiceCommands {
         public final String setting;
         /** For TAP: the value part ("off" of "flash off"), or null. */
         public final String option;
+        /** For SHUTTER_SERIES and INTERVAL: seconds between photos. */
+        public float interval;
 
         Command(int type, String subject, float value, String setting, String option) {
             this.type = type;
@@ -95,6 +106,38 @@ public final class VoiceCommands {
     private VoiceCommands() {
     }
 
+    private static final String SECONDS = "\\s*(s|sec|secs|second|seconds|min|mins|minute|minutes)?";
+
+    /**
+     * All commands in what was said: one, or several joined by "then" ("zoom 2 then take a photo"),
+     * from the first guess that gives real commands. Null if none.
+     */
+    public static List<Command> parseAll(List<String> guesses) {
+        if (guesses == null) return null;
+        for (String guess : guesses) {
+            String t = normalize(guess);
+            String[] parts = t.split("\\s*,?\\s*\\b(?:and then|then|after that|and)\\b\\s*");
+            if (parts.length < 2) continue;
+            List<Command> commands = new ArrayList<Command>();
+            boolean allReal = true;
+            for (String part : parts) {
+                if (part.isEmpty()) continue;
+                Command command = parse(part);
+                if (command == null || command.type == TAP || command.type == HELP) {
+                    allReal = false;
+                    break;
+                }
+                commands.add(command);
+            }
+            if (allReal && commands.size() >= 2) return commands;
+        }
+        Command single = parse(guesses);
+        if (single == null) return null;
+        List<Command> one = new ArrayList<Command>();
+        one.add(single);
+        return one;
+    }
+
     /** The first of the recogniser's guesses that is a command, or null. */
     public static Command parse(List<String> guesses) {
         if (guesses == null) return null;
@@ -116,6 +159,58 @@ public final class VoiceCommands {
         // Help
         if (t.matches("help|what can i say|commands|voice commands|show commands|list commands")) {
             return new Command(HELP, null, 0);
+        }
+
+        // Listening, timers and series
+        if (t.matches("stop listening|go to sleep|sleep|that's all|thats all|that is all|done|stop voice|mic off|goodbye|bye")) {
+            return new Command(LISTEN_STOP, null, 0);
+        }
+        if (t.matches("keep listening|start listening|listen|stay on|mic on|continuous|listen continuously")) {
+            return new Command(LISTEN_START, null, 0);
+        }
+        if (t.matches("cancel|cancel (the )?(timer|photos|series|interval)|stop (the )?(timer|photos|series|interval|interval photos|shooting|countdown)|abort")) {
+            return new Command(CANCEL, null, 0);
+        }
+        if (t.matches("(lock|pin|keep) (the )?(quick access|controls|quick controls|panel|sliders)( open| on)?")) {
+            return new Command(LOCK_PANEL, null, 0);
+        }
+        if (t.matches("(unlock|unpin|release) (the )?(quick access|controls|quick controls|panel|sliders)")) {
+            return new Command(UNLOCK_PANEL, null, 0);
+        }
+        Matcher timer = Pattern.compile("^(?:take (?:a |the )?(?:photo|picture|pic|shot|selfie)|photo|picture|shoot|snap|selfie|timer photo|shoot)"
+                + "\\s+(?:in|after)\\s+" + NUMBER + SECONDS + "$").matcher(t);
+        if (!timer.matches()) {
+            timer = Pattern.compile("^(?:photo timer|timer photo|countdown|count down)(?: of| for)?\\s+" + NUMBER + SECONDS + "$").matcher(t);
+        }
+        if (timer.matches()) {
+            float seconds = seconds(timer.group(1), timer.group(2));
+            if (seconds > 0 && seconds <= 600) return new Command(SHUTTER_DELAY, null, seconds);
+        }
+        Matcher series = Pattern.compile("^(?:take|shoot|snap)\\s+(\\d+)\\s+(?:photos|pictures|pics|shots|selfies|photo|picture)"
+                + "(?:\\s+(?:every|each)\\s+" + NUMBER + SECONDS + ")?$").matcher(t);
+        if (series.matches()) {
+            int count = (int) parseFloat(series.group(1));
+            float every = series.group(2) == null ? 1f : seconds(series.group(2), series.group(3));
+            if (count >= 1 && count <= 500 && every > 0) {
+                Command command = new Command(SHUTTER_SERIES, null, count);
+                command.interval = Math.max(0.5f, every);
+                return command;
+            }
+        }
+        Matcher interval = Pattern.compile("^(?:(?:take (?:a )?)?(?:photo|picture|pic|shot)s?\\s+every|interval(?: shooting| photos| mode)?(?: every| of)?|intervalometer(?: every| of)?)"
+                + "\\s+" + NUMBER + SECONDS + "$").matcher(t);
+        if (interval.matches()) {
+            float every = seconds(interval.group(1), interval.group(2));
+            if (every > 0) {
+                Command command = new Command(INTERVAL, null, 0);
+                command.interval = Math.max(1f, every);
+                return command;
+            }
+        }
+        Matcher recordFor = Pattern.compile("^(?:record|film|video|record video|start recording)\\s+(?:for\\s+)?" + NUMBER + SECONDS + "$").matcher(t);
+        if (recordFor.matches()) {
+            float seconds = seconds(recordFor.group(1), recordFor.group(2));
+            if (seconds > 0 && seconds <= 3600) return new Command(RECORD_FOR, null, seconds);
         }
 
         // Shutter and recording
@@ -378,6 +473,13 @@ public final class VoiceCommands {
         } catch (NumberFormatException e) {
             return -1f;
         }
+    }
+
+    private static float seconds(String number, String unit) {
+        float value = parseFloat(number);
+        if (value <= 0) return -1f;
+        if (unit != null && unit.startsWith("m")) value *= 60f;
+        return value;
     }
 
     private static float toMetres(float value, String unit) {

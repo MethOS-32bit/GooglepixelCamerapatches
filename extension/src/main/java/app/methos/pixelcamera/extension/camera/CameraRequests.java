@@ -11,6 +11,7 @@ import android.util.Log;
 import app.methos.pixelcamera.extension.focuspresets.FocusPresets;
 import app.methos.pixelcamera.extension.focusreadout.FocusReadout;
 import app.methos.pixelcamera.extension.voice.VoiceControl;
+import app.methos.pixelcamera.extension.quickaccess.QuickAccessLock;
 import app.methos.pixelcamera.extension.videofocus.VideoFocus;
 
 import java.util.Collections;
@@ -56,6 +57,7 @@ public final class CameraRequests {
         if (FocusPresets.enabled()) FocusPresets.start();
         if (FocusReadout.enabled()) FocusReadout.start();
         if (VoiceControl.enabled()) VoiceControl.start(context);
+        if (QuickAccessLock.enabled()) QuickAccessLock.start();
     }
 
     public static Context context() {

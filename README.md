@@ -75,6 +75,7 @@ This repository's patches:
 | [Focus distance readout](#focus-distance-readout) | Shows the focus distance while you focus by hand | Settings > General > Show focus distance | No |
 | [Focus options in all photo modes](#focus-options-in-all-photo-modes) | Night Sight's Auto / Near / Far focus in every photo mode | Each photo mode's settings sheet | Yes (Auto) |
 | [Replace Camera Coach with focus button](#replace-camera-coach-with-focus-button) | Turns the Camera Coach button into an Auto / Near / Far focus button | Settings > General > Focus button instead of Camera Coach | No |
+| [Lock quick access controls open](#lock-quick-access-controls-open) | Keeps the Quick access panel open on the viewfinder | Settings > General > Keep quick access controls open | No |
 | [Voice control](#voice-control) | Tap the mic and say a command, recognised offline: shutter, record, zoom, focus, modes, sliders and any setting by name | Mic button on the viewfinder; Settings > General > Voice control | Yes (the mic button shows) |
 | [Debug log](#debug-log) | Writes a troubleshooting file to Download/PixelCameraPatches | Settings > General > Debug log | No |
 | [Burst camera](#burst-camera) | A burst camera: hold the shutter for hundreds of photos | **Burst** in the mode bar; Settings > General > Burst camera | Yes |
@@ -102,6 +103,7 @@ The 13 ported patches are listed in
 | Gallery app | Opens a screen | Choose the gallery app |
 | Voice control | Opens a screen with the command list | Voice control |
 | Debug log | Switch, off by default | Debug log |
+| Lock quick access controls open | Switch, off by default | Keep quick access controls open |
 | Burst camera | Opens the burst settings | Burst camera |
 | AutoSnap camera | Opens the AutoSnap settings | AutoSnap |
 | Bluetooth remote | Opens a screen | Bluetooth remote for quick access controls |
@@ -184,6 +186,21 @@ side*.
 The buttons (44 dp, placed 40 dp below the panel's bottom edge and kept on screen), icons and
 storage are in the extension. "Viewfinder Quick Access Controls" replaces the controller class, so
 these edits are made in Morphe's finalize step.
+
+### Lock quick access controls open
+
+Keeps the Quick access panel on the viewfinder, so its sliders are always there to adjust.
+
+**How to use it:** turn on Settings > General > **Keep quick access controls open**. The panel opens when
+the camera starts and opens again whenever it closes (a tap elsewhere, its timeout, a mode change). With
+Voice control, "lock controls" and "unlock controls" do the same. Where Pixel Camera doesn't show the
+panel (some modes, while recording) it stays closed.
+
+#### How it works
+
+The extension (`quickaccess.QuickAccessLock`) checks a few times a second whether the panel is open,
+using the panel hooks of Quick access save and erase buttons, and opens it through the shared Quick access
+controller hook (the one the Bluetooth remote and Voice control use), with a one-hour timeout.
 
 ### Bluetooth remote for quick access controls
 
@@ -453,17 +470,31 @@ on the Voice control screen, or in Android Settings search for "On-device recogn
 |---|---|
 | "Take a photo", "cheese", "shoot" | Presses the shutter |
 | "Start recording" / "stop" | Starts or stops a video; switches to Video first if needed |
+| "Take a photo in 5 seconds", "countdown 10" | A photo after a countdown |
+| "Take 10 photos", "take 5 photos every 2 seconds" | A series of photos, 1 second apart unless you say |
+| "Take a photo every 30 seconds", "interval 1 minute" | Interval shooting until you say "stop" or "cancel" |
+| "Record for 30 seconds", "record 2 minutes" | A video that stops by itself |
+| "Cancel", "stop" | Stops a countdown, series, interval or timed video |
 | "Zoom 5", "zoom two point five", "10x", "zoom in", "zoom out", "ultra wide" | Zooms, within the camera's limits |
 | "Focus" | Focuses on the middle of the picture |
 | "Focus 2 metres", "focus 50 cm", "focus 6 feet", "focus infinity", "focus close" | Locks focus at that distance |
 | "Auto focus" | Back to Pixel Camera's own focus |
 | "Brightness 60", "shadows up", "white balance max", "brightness reset" | Moves a slider on the Quick access panel |
 | "Open controls", "close controls" | Opens or closes the Quick access panel |
+| "Lock controls", "unlock controls" | Keeps the panel open or lets it close (needs Lock quick access controls open) |
 | "Switch camera", "selfie", "back camera" | Switches cameras |
 | "Night Sight", "portrait mode", "video", "photo mode", "slow motion", "time lapse", "panorama" | Switches mode |
 | "Timer 3", "timer off", "flash off", "flash auto", "grid", "ratio 16 by 9", "turn on top shot" | Picks that option on the screen or on Pixel Camera's settings panel |
 | "Tap …", "turn on …", "turn off …" | Taps anything on the screen with that name |
+| "Zoom 2 then take a photo", "night sight and then take a photo" | Several commands joined by "then" or "and", one after another |
+| "Keep listening", "stop listening" | Turns keep listening on or off |
 | "Help", "what can I say" | Opens the command list |
+
+**Keep listening:** with **Keep listening** on (Voice control screen), one tap on the mic keeps it
+listening (it turns green) and runs command after command until you tap it again, say "stop listening",
+or leave the camera. **Only after "camera"** makes it act only on what starts with "camera" ("camera,
+take a photo"), so talk near the phone is ignored. With the voice input screen, that screen opens again
+after each command. Some phones play a short sound each time listening restarts.
 
 "Please", "camera" or "hey camera" before a command are fine, and numbers can be said as words or
 digits. The Voice control screen also has **Show the mic button**, **Listen** (in the viewfinder, or
@@ -484,6 +515,8 @@ Things to know:
   front cameras) ignore it.
 - Pixel Camera's own settings screens (Settings > …) aren't voice controlled; the mic works on the
   viewfinder.
+- Countdowns, series and intervals stop when you leave the camera. Keep the screen on for long
+  intervals.
 
 #### How it works
 
@@ -504,6 +537,10 @@ Things to know:
 - **Zoom**: the patch makes the zoom controller (the class whose `zoomTo` animation the zoom buttons
   use) report itself and implement `ZoomController`: the current zoom, the same `zoomTo` call a zoom
   button makes, and the minimum, maximum and normalization factor from its `ZoomUiConfig`.
+- **Keep listening** starts the recogniser again after each result; silence restarts it straight away,
+  and other errors are retried a few times with a growing pause before it stops.
+- **Countdowns, series, intervals and timed videos** are timers in the extension that press the shutter
+  key; "stop" and "cancel" clear them.
 - **Focus distances** go through the shared manual focus code (the same as Manual focus in video).
 - **Sliders** go through the Quick access controller, shared with the Bluetooth remote (which is why
   this patch includes Quick access save and erase buttons).
