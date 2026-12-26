@@ -136,6 +136,10 @@ public final class VoiceControl {
         private IconDrawable icon;
         private TextView label;
         private SpeechRecognizer recognizer;
+        private int recognizerSetup = -1;
+        private List<Setup> setups;
+        private int attempt;
+        private boolean heardSpeech;
         private boolean listening;
         private boolean resumed;
         private int buttonX = Integer.MIN_VALUE;
@@ -187,13 +191,7 @@ public final class VoiceControl {
             removeButton();
             if (label != null && label.getParent() instanceof ViewGroup) ((ViewGroup) label.getParent()).removeView(label);
             label = null;
-            if (recognizer != null) {
-                try {
-                    recognizer.destroy();
-                } catch (Throwable ignored) {
-                }
-                recognizer = null;
-            }
+            destroyRecognizer();
         }
 
         // region Button
@@ -301,32 +299,66 @@ public final class VoiceControl {
                 activity.requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, PERMISSION_REQUEST);
                 return;
             }
+            if (setups == null) setups = setups(activity);
+            if (setups.isEmpty()) {
+                show("Speech recognition isn't available on this phone");
+                return;
+            }
+            attempt = Math.min(workingSetup, setups.size() - 1);
+            heardSpeech = false;
+            start();
+        }
+
+        /** Starts listening with the current setup. */
+        private void start() {
+            Setup setup = setups.get(attempt);
             try {
-                if (recognizer == null) recognizer = createRecognizer();
-                if (recognizer == null) {
-                    show("Speech recognition isn't available on this phone");
-                    return;
+                if (recognizer == null || recognizerSetup != attempt) {
+                    destroyRecognizer();
+                    recognizer = setup.onDevice
+                            ? SpeechRecognizer.createOnDeviceSpeechRecognizer(activity)
+                            : SpeechRecognizer.createSpeechRecognizer(activity);
+                    recognizerSetup = attempt;
                 }
                 recognizer.setRecognitionListener(this);
-                recognizer.startListening(recognizerIntent());
+                recognizer.startListening(recognizerIntent(setup.language));
+                Log.i(TAG, "Listening with " + setup);
                 setListening(true);
                 show("Listening…", 8000);
             } catch (Throwable t) {
-                Log.w(TAG, "Could not start listening", t);
-                show("Couldn't start listening");
-                setListening(false);
+                Log.w(TAG, "Could not start listening with " + setup, t);
+                destroyRecognizer();
+                if (!tryNextSetup()) {
+                    show("Couldn't start listening");
+                    setListening(false);
+                }
             }
         }
 
-        private SpeechRecognizer createRecognizer() {
-            if (Build.VERSION.SDK_INT >= 31 && SpeechRecognizer.isOnDeviceRecognitionAvailable(activity)) {
-                return SpeechRecognizer.createOnDeviceSpeechRecognizer(activity);
+        /** Moves on to the next setup after one failed. Returns false when there is none. */
+        private boolean tryNextSetup() {
+            if (attempt + 1 >= setups.size()) return false;
+            attempt++;
+            setListening(true);
+            show(heardSpeech ? "Say it again…" : "Listening…", 8000);
+            main.postDelayed(new Runnable() {
+                @Override
+                public void run() {
+                    if (resumed && listening) start();
+                }
+            }, 250);
+            return true;
+        }
+
+        private void destroyRecognizer() {
+            if (recognizer != null) {
+                try {
+                    recognizer.destroy();
+                } catch (Throwable ignored) {
+                }
+                recognizer = null;
             }
-            if (SpeechRecognizer.isRecognitionAvailable(activity)) {
-                Log.i(TAG, "No on-device recogniser; using the default one, offline preferred");
-                return SpeechRecognizer.createSpeechRecognizer(activity);
-            }
-            return null;
+            recognizerSetup = -1;
         }
 
         private void stopListening() {
@@ -342,6 +374,10 @@ public final class VoiceControl {
         @Override
         public void onResults(Bundle results) {
             setListening(false);
+            if (workingSetup != attempt) {
+                workingSetup = attempt;
+                Log.i(TAG, "Speech recognition works with " + setups.get(attempt));
+            }
             ArrayList<String> guesses = results == null ? null
                     : results.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
             if (guesses == null || guesses.isEmpty()) {
@@ -364,8 +400,22 @@ public final class VoiceControl {
 
         @Override
         public void onError(int error) {
+            if (!listening) {
+                // Cancelled with the mic button: no message.
+                destroyRecognizer();
+                return;
+            }
+            Log.i(TAG, "Recognition error " + error + " (" + errorName(error) + ") with "
+                    + (setups == null ? "?" : setups.get(attempt)));
+            boolean setupProblem = error == 1 || error == 2 || error == 4 || error == 5
+                    || error == 10 || error == 11 || error == 12 || error == 13;
+            if (setupProblem && listening) {
+                // This recogniser setup doesn't work here (offline language missing, network
+                // needed, refused the request): the next one may.
+                destroyRecognizer();
+                if (tryNextSetup()) return;
+            }
             setListening(false);
-            Log.i(TAG, "Recognition error " + error);
             switch (error) {
                 case SpeechRecognizer.ERROR_NO_MATCH:
                 case SpeechRecognizer.ERROR_SPEECH_TIMEOUT:
@@ -385,23 +435,24 @@ public final class VoiceControl {
                 case SpeechRecognizer.ERROR_RECOGNIZER_BUSY:
                     show("Speech recognition is busy, try again");
                     break;
+                case 1: // ERROR_NETWORK_TIMEOUT
+                case 2: // ERROR_NETWORK
+                case 4: // ERROR_SERVER
+                case 11: // ERROR_SERVER_DISCONNECTED
+                    show("Speech recognition needs offline speech for your language: see Voice control settings", 5000);
+                    break;
                 default:
-                    show("Speech recognition error " + error);
+                    show("Speech recognition error " + error + " (" + errorName(error) + ")", 4000);
             }
+            workingSetup = 0;
             // A recogniser in an error state may not start again.
-            if (recognizer != null) {
-                try {
-                    recognizer.destroy();
-                } catch (Throwable ignored) {
-                }
-                recognizer = null;
-            }
+            destroyRecognizer();
         }
 
         private void downloadModel() {
             if (Build.VERSION.SDK_INT < 33 || recognizer == null) return;
             try {
-                recognizer.triggerModelDownload(recognizerIntent());
+                recognizer.triggerModelDownload(recognizerIntent(Locale.getDefault().toLanguageTag()));
             } catch (Throwable t) {
                 Log.w(TAG, "Could not ask for the offline speech download", t);
             }
@@ -413,6 +464,7 @@ public final class VoiceControl {
 
         @Override
         public void onBeginningOfSpeech() {
+            heardSpeech = true;
         }
 
         @Override
@@ -897,14 +949,87 @@ public final class VoiceControl {
 
     // region Helpers
 
-    static Intent recognizerIntent() {
+    /** One way of setting up the recogniser. */
+    private static final class Setup {
+        final boolean onDevice;
+        /** Language tag, or null for the recogniser's own default. */
+        final String language;
+
+        Setup(boolean onDevice, String language) {
+            this.onDevice = onDevice;
+            this.language = language;
+        }
+
+        @Override
+        public String toString() {
+            return (onDevice ? "on-device recogniser" : "default recogniser (offline preferred)")
+                    + ", language " + (language == null ? "default" : language);
+        }
+    }
+
+    /** The setup that last worked, tried first next time. */
+    private static int workingSetup;
+
+    /**
+     * Recogniser setups in the order they are tried: on-device with the phone's language, the
+     * recogniser's own default language, and US English; then the default recogniser (on Pixels,
+     * Google's, which stays offline when its offline speech is installed).
+     */
+    private static List<Setup> setups(Context context) {
+        String tag = Locale.getDefault().toLanguageTag();
+        boolean english = "en".equals(Locale.getDefault().getLanguage());
+        List<Setup> setups = new ArrayList<Setup>();
+        boolean onDevice = false;
+        try {
+            onDevice = Build.VERSION.SDK_INT >= 31 && SpeechRecognizer.isOnDeviceRecognitionAvailable(context);
+        } catch (Throwable ignored) {
+        }
+        if (onDevice) {
+            setups.add(new Setup(true, tag));
+            setups.add(new Setup(true, null));
+            if (english && !"en-US".equals(tag)) setups.add(new Setup(true, "en-US"));
+        }
+        boolean available = false;
+        try {
+            available = SpeechRecognizer.isRecognitionAvailable(context);
+        } catch (Throwable ignored) {
+        }
+        if (available) {
+            setups.add(new Setup(false, tag));
+            setups.add(new Setup(false, null));
+        }
+        return setups;
+    }
+
+    static Intent recognizerIntent(String language) {
         Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
         intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
         intent.putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true);
         intent.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 5);
         intent.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false);
-        intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.getDefault().toLanguageTag());
+        if (language != null) intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, language);
         return intent;
+    }
+
+    static String errorName(int error) {
+        switch (error) {
+            case 1: return "network timeout";
+            case 2: return "network";
+            case 3: return "audio";
+            case 4: return "server";
+            case 5: return "client";
+            case 6: return "speech timeout";
+            case 7: return "no match";
+            case 8: return "busy";
+            case 9: return "permissions";
+            case 10: return "too many requests";
+            case 11: return "server disconnected";
+            case 12: return "language not supported";
+            case 13: return "language unavailable";
+            case 14: return "cannot check support";
+            case 15: return "cannot listen to download events";
+            default: return "unknown";
+        }
     }
 
     static String formatZoom(float zoom) {

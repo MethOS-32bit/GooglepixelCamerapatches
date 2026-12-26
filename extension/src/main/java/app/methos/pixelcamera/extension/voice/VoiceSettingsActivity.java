@@ -168,7 +168,7 @@ public final class VoiceSettingsActivity extends Activity {
                 return;
             }
             SpeechRecognizer recognizer = SpeechRecognizer.createOnDeviceSpeechRecognizer(this);
-            recognizer.triggerModelDownload(VoiceControl.recognizerIntent());
+            recognizer.triggerModelDownload(VoiceControl.recognizerIntent(java.util.Locale.getDefault().toLanguageTag()));
             Toast.makeText(this, "Asked Android to download offline speech for your language",
                     Toast.LENGTH_LONG).show();
         } catch (Throwable t) {
