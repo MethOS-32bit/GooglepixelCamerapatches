@@ -1,5 +1,6 @@
 package app.methos.pixelcamera.extension.bluetooth;
 
+import app.methos.pixelcamera.extension.settings.ScreenText;
 import android.app.Activity;
 import android.os.Bundle;
 import android.view.InputDevice;
@@ -80,6 +81,7 @@ public final class BluetoothRemoteActivity extends Activity {
         ScrollView scroll = new ScrollView(this);
         scroll.addView(list);
         setContentView(scroll);
+        ScreenText.brighten(scroll);
     }
 
     @Override

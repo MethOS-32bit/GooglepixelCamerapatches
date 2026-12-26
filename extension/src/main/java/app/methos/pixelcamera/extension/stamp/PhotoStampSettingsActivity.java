@@ -1,5 +1,6 @@
 package app.methos.pixelcamera.extension.stamp;
 
+import app.methos.pixelcamera.extension.settings.ScreenText;
 import android.app.Activity;
 import android.os.Bundle;
 import android.view.Gravity;
@@ -154,6 +155,7 @@ public final class PhotoStampSettingsActivity extends Activity {
         ScrollView scroll = new ScrollView(this);
         scroll.addView(list);
         setContentView(scroll);
+        ScreenText.brighten(scroll);
         updatePreview();
     }
 

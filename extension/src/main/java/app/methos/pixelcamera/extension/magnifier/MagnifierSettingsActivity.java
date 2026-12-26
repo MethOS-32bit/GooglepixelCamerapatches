@@ -1,5 +1,6 @@
 package app.methos.pixelcamera.extension.magnifier;
 
+import app.methos.pixelcamera.extension.settings.ScreenText;
 import android.app.Activity;
 import android.os.Bundle;
 import android.view.View;
@@ -100,6 +101,7 @@ public final class MagnifierSettingsActivity extends Activity {
         ScrollView scroll = new ScrollView(this);
         scroll.addView(list);
         setContentView(scroll);
+        ScreenText.brighten(scroll);
     }
 
     private View choiceRow(String title, String value, int padding, final Choice choice) {

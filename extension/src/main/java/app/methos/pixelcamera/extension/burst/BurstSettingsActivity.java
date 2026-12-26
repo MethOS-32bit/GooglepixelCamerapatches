@@ -1,5 +1,6 @@
 package app.methos.pixelcamera.extension.burst;
 
+import app.methos.pixelcamera.extension.settings.ScreenText;
 import android.app.Activity;
 import android.content.Intent;
 import android.os.Bundle;
@@ -74,6 +75,7 @@ public final class BurstSettingsActivity extends Activity {
         ScrollView scroll = new ScrollView(this);
         scroll.addView(list);
         setContentView(scroll);
+        ScreenText.brighten(scroll);
     }
 
     private static int platformStyle(String name) {

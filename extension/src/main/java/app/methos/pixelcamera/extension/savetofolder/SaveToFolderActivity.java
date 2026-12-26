@@ -1,5 +1,6 @@
 package app.methos.pixelcamera.extension.savetofolder;
 
+import app.methos.pixelcamera.extension.settings.ScreenText;
 import android.app.Activity;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -91,6 +92,7 @@ public final class SaveToFolderActivity extends Activity {
         ScrollView scroll = new ScrollView(this);
         scroll.addView(column);
         setContentView(scroll);
+        ScreenText.brighten(scroll);
         refresh();
     }
 

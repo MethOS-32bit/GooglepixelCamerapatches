@@ -1,5 +1,6 @@
 package app.methos.pixelcamera.extension.gallery;
 
+import app.methos.pixelcamera.extension.settings.ScreenText;
 import android.app.Activity;
 import android.content.Intent;
 import android.content.pm.PackageManager;
@@ -86,6 +87,7 @@ public final class GalleryAppActivity extends Activity {
         ScrollView scroll = new ScrollView(this);
         scroll.addView(column);
         setContentView(scroll);
+        ScreenText.brighten(scroll);
         refresh();
     }
 
