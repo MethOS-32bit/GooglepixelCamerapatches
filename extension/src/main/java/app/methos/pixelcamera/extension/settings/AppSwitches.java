@@ -36,6 +36,21 @@ public final class AppSwitches {
         return defaultValue;
     }
 
+    /** The raw stored value of any app setting, or null when it isn't stored. */
+    public static Object value(String key) {
+        Context context = context();
+        if (context == null) return null;
+        try {
+            for (String file : files(context)) {
+                Object value = context.getSharedPreferences(file, Context.MODE_PRIVATE).getAll().get(key);
+                if (value != null) return value;
+            }
+        } catch (Throwable t) {
+            Log.w(TAG, "Could not read " + key, t);
+        }
+        return null;
+    }
+
     /** Writes the switch to every file the app may read it from. */
     public static void set(String key, boolean value) {
         Context context = context();

@@ -7,6 +7,7 @@ import app.methos.pixelcamera.quickaccess.methodRef
 import app.methos.pixelcamera.quickaccess.reference
 import app.methos.pixelcamera.quickaccess.stringRef
 import app.methos.pixelcamera.shared.Constants.COMPATIBILITY_PIXEL_CAMERA
+import app.methos.pixelcamera.shared.sharedExtensionPatch
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
@@ -19,18 +20,20 @@ import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 /*
- * Tapping the 1× zoom button while the main camera is already in use steps through three framings:
+ * Tapping a zoom button again steps through framings around it, like lenses of different focal
+ * lengths, and back:
  *
- *     24 mm (1.0×)  →  28 mm (1.2×)  →  35 mm (1.5×)  →  24 mm (1.0×)  → …
+ *     0.5× → 0.6× → 0.7×,   1× → 1.2× → 1.5×,   2× → 3× → 3.5×,   5× → 6× → 8×,   10× → 15× → 20×
  *
- * Tapping 1× from another lens (0.5×, 2×, 5×, …) always lands on 24 mm (1.0×).
+ * Tapping a button while the zoom isn't on one of its steps goes to the button's own zoom. Only with
+ * automatic lens selection; the steps are in the extension (zoom.FocalLengthCycling).
  *
  * How it works: when a zoom button is tapped, the viewfinder's zoom controller reads the button's
  * zoom value from its list of zoom stops, compares it with the current zoom
  * (Intrinsics.areEqual(Float, float)) and, if they differ, animates to it through the method that
  * logs "zoomTo". The patch finds that comparison by this shape, without relying on obfuscated
- * names. It passes the tapped value through morpheFocalLengthTarget(current, tapped) first. That
- * method only changes taps on the 1× button.
+ * names. It passes the tapped value through morpheFocalLengthTarget(current, tapped) first, which
+ * asks the extension for the zoom to go to.
  *
  * The comparison instruction is replaced in place rather than having code inserted in front of it.
  * Branches that jump straight to it, such as the one in the "10x Viewfinder Quick Zoom" patch of
@@ -42,11 +45,12 @@ private const val SEARCH_WINDOW = 48
 
 @Suppress("unused")
 val focalLengthCyclingPatch = bytecodePatch(
-    name = "1x focal length cycling",
-    description = "Tapping the 1× zoom button again while on the main camera cycles 24 mm (1.0×), " +
-        "28 mm (1.2×) and 35 mm (1.5×). Tapping 1× from another lens always goes to 1.0×.",
+    name = "Focal length cycling",
+    description = "Tapping a zoom button again steps through framings around it: 1× → 1.2× → 1.5×, " +
+        "2× → 3× → 3.5×, 5× → 6× → 8×, 10× → 15× → 20×, 0.5× → 0.6× → 0.7×. Only with automatic lens selection.",
 ) {
     compatibleWith(COMPATIBILITY_PIXEL_CAMERA)
+    dependsOn(sharedExtensionPatch)
 
     // finalize, not execute: the "Viewfinder Quick Access Controls" / "10x Viewfinder Quick Zoom"
     // patches (ported from Akshayykadam/Pixel-Camera) replace whole classes this patch edits. Run
@@ -164,36 +168,7 @@ private fun MethodReference.asString() =
  * The bands are wide so that a slightly pinched zoom still steps to the expected framing.
  */
 private const val FOCAL_LENGTH_TARGET_SMALI = """
-    if-eqz v4, :unchanged
-    const/high16 v0, 0x3f800000
-    sub-float v1, v5, v0
-    invoke-static {v1}, Ljava/lang/Math;->abs(F)F
-    move-result v1
-    const v2, 0x3a83126f
-    cmpl-float v1, v1, v2
-    if-gtz v1, :unchanged
-    invoke-virtual {v4}, Ljava/lang/Float;->floatValue()F
-    move-result v1
-    const v2, 0x3f733333
-    cmpg-float v3, v1, v2
-    if-ltz v3, :to_24mm
-    const v2, 0x3feccccd
-    cmpg-float v3, v1, v2
-    if-gez v3, :to_24mm
-    const v2, 0x3f8ccccd
-    cmpg-float v3, v1, v2
-    if-gez v3, :not_24mm
-    const v0, 0x3f99999a
+    invoke-static {p0, p1}, Lapp/methos/pixelcamera/extension/zoom/FocalLengthCycling;->target(Ljava/lang/Float;F)F
+    move-result v0
     return v0
-    :not_24mm
-    const v2, 0x3faccccd
-    cmpg-float v3, v1, v2
-    if-gez v3, :to_24mm
-    const/high16 v0, 0x3fc00000
-    return v0
-    :to_24mm
-    const/high16 v0, 0x3f800000
-    return v0
-    :unchanged
-    return v5
 """

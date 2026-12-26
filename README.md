@@ -18,7 +18,7 @@ that ignore taps. The bundle also includes 13 patches ported from
   [Quick access save and erase buttons](#quick-access-save-and-erase-buttons),
   [Bluetooth remote for quick access controls](#bluetooth-remote-for-quick-access-controls)
 - Zoom: [Zoom buttons work in every mode](#zoom-buttons-work-in-every-mode),
-  [1x focal length cycling](#1x-focal-length-cycling)
+  [Focal length cycling](#focal-length-cycling)
 - Focus: [Focus magnifier](#focus-magnifier), [Manual focus in video](#manual-focus-in-video),
   [Focus distance readout](#focus-distance-readout),
   [Focus options in all photo modes](#focus-options-in-all-photo-modes),
@@ -67,7 +67,7 @@ This repository's patches:
 | [Quick access save and erase buttons](#quick-access-save-and-erase-buttons) | Save the quick access sliders' positions and restore them when the camera starts | Buttons on the open quick access panel | Yes |
 | [Bluetooth remote for quick access controls](#bluetooth-remote-for-quick-access-controls) | Open the panel and move its sliders from a Bluetooth remote, keyboard or controller | Settings > General > Bluetooth remote | Yes, once buttons are bound |
 | [Zoom buttons work in every mode](#zoom-buttons-work-in-every-mode) | Tapping a zoom button always zooms to it (fixes taps doing nothing with the ported 10x zoom) | The zoom buttons | Yes, always |
-| [1x focal length cycling](#1x-focal-length-cycling) | Tap 1× again to step 24 mm → 28 mm → 35 mm | The 1× zoom button | Yes, always |
+| [Focal length cycling](#focal-length-cycling) | Tap a zoom button again to step through framings around it (1× → 1.2× → 1.5×, 5× → 6× → 8×, …) | The zoom buttons, with automatic lens selection | Yes, always |
 | [Focus magnifier](#focus-magnifier) | A draggable 2× to 10× magnifier over the viewfinder to check focus | Magnifier button on the viewfinder; Settings > General > Focus magnifier | No |
 | [Manual focus in video](#manual-focus-in-video) | A focus slider in every video mode | Right edge of the viewfinder in video modes | Yes (starts in auto focus) |
 | [Focus distance readout](#focus-distance-readout) | Shows the focus distance while you focus by hand | Settings > General > Show focus distance | No |
@@ -248,35 +248,45 @@ nothing. Choose it whenever you use 10x Viewfinder Quick Zoom.
 
 Right after the replaced handler asks `TomteInitHelper.isManualLensActive`, the patch jumps to its
 normal path: read the tapped button's zoom from the list of zoom stops and zoom there. The 1× button
-still cycles focal lengths where that is turned on (*1x focal length cycling*, or 10x Viewfinder Quick
+still cycles focal lengths where that is turned on (*Focal length cycling*, or 10x Viewfinder Quick
 Zoom's own setting). The call and its result are replaced in place, so nothing that jumps to them
 breaks. The 10x zoom patch replaces the class, so the edit is made in Morphe's finalize step.
 
-### 1x focal length cycling
+### Focal length cycling
 
-Tapping the 1× zoom button again while on the main camera steps through three framings:
+Tapping a zoom button again steps through framings around it, like switching between prime lenses,
+and then back to the button's own zoom:
 
-| Tap | Zoom | Framing |
+| Button | Taps | Framing (on a Pixel, 1× = 24 mm) |
 |---|---|---|
-| from another lens (0.5×, 2×, 5×, …) | 1.0× | 24 mm |
-| 1× again | 1.2× | 28 mm |
-| 1× again | 1.5× | 35 mm |
-| 1× again | 1.0× | 24 mm |
+| 0.5× | 0.5× → 0.6× → 0.7× → 0.5× | 12 → 14 → 17 mm |
+| 1× | 1× → 1.2× → 1.5× → 1× | 24 → 28 → 35 mm |
+| 2× | 2× → 3× → 3.5× → 2× | 48 → 72 → 85 mm |
+| 5× | 5× → 6× → 8× → 5× | 120 → 144 → 192 mm |
+| 10× | 10× → 15× → 20× → 10× | 240 → 360 → 480 mm |
+| any other button | its zoom → 1.25× it → 1.5× it | |
 
-It is on whenever the patch is applied; there is no setting. To turn it off, patch again without it.
+Tapping a button while the zoom isn't on one of its steps (for example, coming from another lens, or
+after pinching) goes to the button's own zoom, as usual. The buttons show Pixel Camera's own numbers;
+the zoom readout shows where you are.
 
-It replaces the "1x Focal Length Cycling" setting of the ported "10x Viewfinder Quick Zoom" patch.
-This patch does not read that setting, and works when both are applied.
+**How to use it:** with Pixel Camera's **Manual lens selection** off (automatic, the default), tap a zoom
+button, then tap it again to step on. With Manual lens selection on, the buttons pick lenses, and taps
+are left alone. There is no other setting; to turn it off, patch again without it.
+
+The ported "10x Viewfinder Quick Zoom" patch has its own 1× cycling setting. This patch works with or
+without it: when that setting is on, its 1× cycling is used and this patch handles the other buttons.
 
 #### How it works
 
 When a zoom button is tapped, the viewfinder's zoom controller compares the button's zoom value with
 the current zoom and, if they differ, animates to it with the method that logs `zoomTo`. The patch
 finds that comparison by its shape (a zoom stop read from a `List`, `(Float, float) → boolean`, then
-the `zoomTo` animation) and passes the tapped value through a small added method first. That method
-changes only taps on the 1× button. The comparison is replaced in place, so branches that jump
-straight to it still run the new code. "10x Viewfinder Quick Zoom" replaces the zoom button class, so
-the edit is made in Morphe's finalize step.
+the `zoomTo` animation) and passes the tapped value through a small added method first, which asks
+the extension (`FocalLengthCycling`) for the zoom to go to. A zoom within 3% of a step counts as on
+it. Manual lens selection is read from Pixel Camera's `pref_manual_lens` setting. The comparison is
+replaced in place, so branches that jump straight to it still run the new code. "10x Viewfinder Quick
+Zoom" replaces the zoom button class, so the edit is made in Morphe's finalize step.
 
 ## Focus
 
@@ -761,7 +771,7 @@ Upstream's documentation, research and issue tracker are in its repository.
   It is now merged by one shared patch.
 - **Version locked** to 11.1.040.982810059.19 in Morphe, so Morphe doesn't offer the patches for
   other versions.
-- **Working with this repository's patches.** "Quick access save and erase buttons" and "1x focal
+- **Working with this repository's patches.** "Quick access save and erase buttons" and "Focal
   length cycling" edit classes that "Viewfinder Quick Access Controls" and "10x Viewfinder Quick
   Zoom" replace. Morphe runs patches in name order, so the replacement could undo the edit. Those
   two patches now make their edits in Morphe's finalize step, after every patch has run.

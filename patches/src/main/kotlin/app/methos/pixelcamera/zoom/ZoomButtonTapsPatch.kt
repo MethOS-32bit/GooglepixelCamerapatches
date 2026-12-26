@@ -22,7 +22,7 @@ import java.util.logging.Logger
  *
  * This patch skips that branch: right after the handler checks `TomteInitHelper.isManualLensActive`,
  * it jumps to the normal path, which reads the tapped button's zoom from the list of zoom stops and
- * zooms there (with focal length cycling on the 1× button where that is turned on). The call and its
+ * zooms there (with focal length cycling where that is applied). The call and its
  * result are replaced in place, so nothing that jumps to them breaks.
  *
  * It is done in finalize, after the 10x zoom patch has replaced the class. Without that patch the
