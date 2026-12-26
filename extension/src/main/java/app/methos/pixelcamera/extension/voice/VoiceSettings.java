@@ -10,6 +10,7 @@ final class VoiceSettings {
     private static final String FILE = "morphe_voice";
     private static final String KEY_SHOW_BUTTON = "show_button";
     private static final String KEY_STEP = "step_percent";
+    private static final String KEY_VOICE_INPUT_SCREEN = "voice_input_screen";
 
     static final int[] STEPS = {5, 10, 20};
 
@@ -40,5 +41,19 @@ final class VoiceSettings {
     static void setStepPercent(Context context, int step) {
         SharedPreferences prefs = prefs(context);
         if (prefs != null) prefs.edit().putInt(KEY_STEP, step).apply();
+    }
+
+    /**
+     * Whether to use Android's voice input screen instead of listening in the viewfinder. Turned on
+     * automatically when no recogniser works in the viewfinder.
+     */
+    static boolean useVoiceInputScreen(Context context) {
+        SharedPreferences prefs = prefs(context);
+        return prefs != null && prefs.getBoolean(KEY_VOICE_INPUT_SCREEN, false);
+    }
+
+    static void setUseVoiceInputScreen(Context context, boolean use) {
+        SharedPreferences prefs = prefs(context);
+        if (prefs != null) prefs.edit().putBoolean(KEY_VOICE_INPUT_SCREEN, use).apply();
     }
 }

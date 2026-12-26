@@ -80,6 +80,8 @@ public final class VoiceControl {
     private static WeakReference<BroadcastReceiver> remoteKeys = new WeakReference<BroadcastReceiver>(null);
     private static WeakReference<Object> zoom = new WeakReference<Object>(null);
     private static Session session;
+    /** What the voice input screen heard, for the camera when it is back. */
+    private static ArrayList<String> pendingGuesses;
 
     private VoiceControl() {
     }
@@ -104,6 +106,11 @@ public final class VoiceControl {
     /** Pixel Camera's remote control key receiver was created. */
     public static void onRemoteKeyReceiver(BroadcastReceiver receiver) {
         remoteKeys = new WeakReference<BroadcastReceiver>(receiver);
+    }
+
+    /** Results from {@link VoiceInputActivity}; carried out once the camera is back on screen. */
+    static void onVoiceInputResults(ArrayList<String> guesses) {
+        pendingGuesses = guesses == null || guesses.isEmpty() ? null : guesses;
     }
 
     /** Pixel Camera's zoom controller was created. */
@@ -171,6 +178,18 @@ public final class VoiceControl {
 
         void resume() {
             resumed = true;
+            final ArrayList<String> guesses = pendingGuesses;
+            pendingGuesses = null;
+            if (guesses != null) {
+                // Back from the voice input screen: let the camera start again first.
+                show("“" + guesses.get(0) + "”", 3000);
+                main.postDelayed(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (resumed) handleGuesses(guesses);
+                    }
+                }, 1200);
+            }
             if (VoiceSettings.showButton(activity)) {
                 attachButton();
             } else {
@@ -299,6 +318,10 @@ public final class VoiceControl {
                 activity.requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, PERMISSION_REQUEST);
                 return;
             }
+            if (VoiceSettings.useVoiceInputScreen(activity)) {
+                openVoiceInputScreen();
+                return;
+            }
             if (setups == null) setups = setups(activity);
             if (setups.isEmpty()) {
                 show("Speech recognition isn't available on this phone");
@@ -329,8 +352,9 @@ public final class VoiceControl {
                 Log.w(TAG, "Could not start listening with " + setup, t);
                 destroyRecognizer();
                 if (!tryNextSetup()) {
-                    show("Couldn't start listening");
                     setListening(false);
+                    VoiceSettings.setUseVoiceInputScreen(activity, true);
+                    openVoiceInputScreen();
                 }
             }
         }
@@ -380,6 +404,10 @@ public final class VoiceControl {
             }
             ArrayList<String> guesses = results == null ? null
                     : results.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
+            handleGuesses(guesses);
+        }
+
+        void handleGuesses(List<String> guesses) {
             if (guesses == null || guesses.isEmpty()) {
                 show("Didn't catch that");
                 return;
@@ -395,6 +423,16 @@ public final class VoiceControl {
             } catch (Throwable t) {
                 Log.w(TAG, "Command failed: " + command, t);
                 show("“" + guesses.get(0) + "” didn't work");
+            }
+        }
+
+        /** Android's own "Speak now" screen, over the camera; the command runs when the camera is back. */
+        private void openVoiceInputScreen() {
+            try {
+                activity.startActivity(new Intent(activity, VoiceInputActivity.class));
+            } catch (Throwable t) {
+                Log.w(TAG, "Could not open the voice input screen", t);
+                show("Speech recognition isn't available on this phone");
             }
         }
 
@@ -414,6 +452,13 @@ public final class VoiceControl {
                 // needed, refused the request): the next one may.
                 destroyRecognizer();
                 if (tryNextSetup()) return;
+                // No recogniser works in the viewfinder: use Android's voice input screen.
+                setListening(false);
+                workingSetup = 0;
+                VoiceSettings.setUseVoiceInputScreen(activity, true);
+                Log.i(TAG, "Switching to the voice input screen after error " + error);
+                openVoiceInputScreen();
+                return;
             }
             setListening(false);
             switch (error) {

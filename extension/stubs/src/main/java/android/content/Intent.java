@@ -24,4 +24,5 @@ public class Intent {
     public Intent putExtra(String name, String value) { throw new RuntimeException(); }
     public Intent putExtra(String name, int value) { throw new RuntimeException(); }
     public Intent putExtra(String name, boolean value) { throw new RuntimeException(); }
+    public java.util.ArrayList<String> getStringArrayListExtra(String name) { throw new RuntimeException(); }
 }

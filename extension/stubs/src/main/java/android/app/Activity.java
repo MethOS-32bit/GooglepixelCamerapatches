@@ -33,4 +33,6 @@ public class Activity extends Context {
     public boolean dispatchTouchEvent(android.view.MotionEvent event) { throw new RuntimeException(); }
     public int checkSelfPermission(String permission) { throw new RuntimeException(); }
     public final void requestPermissions(String[] permissions, int requestCode) { throw new RuntimeException(); }
+    protected void onSaveInstanceState(android.os.Bundle outState) { throw new RuntimeException(); }
+    public void overridePendingTransition(int enterAnim, int exitAnim) { throw new RuntimeException(); }
 }

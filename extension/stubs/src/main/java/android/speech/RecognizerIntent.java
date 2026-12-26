@@ -7,4 +7,6 @@ public class RecognizerIntent {
     public static final String EXTRA_MAX_RESULTS = "android.speech.extra.MAX_RESULTS";
     public static final String EXTRA_PARTIAL_RESULTS = "android.speech.extra.PARTIAL_RESULTS";
     public static final String EXTRA_LANGUAGE = "android.speech.extra.LANGUAGE";
+    public static final String EXTRA_RESULTS = "android.speech.extra.RESULTS";
+    public static final String EXTRA_PROMPT = "android.speech.extra.PROMPT";
 }

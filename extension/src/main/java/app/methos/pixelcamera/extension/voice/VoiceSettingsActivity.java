@@ -97,6 +97,22 @@ public final class VoiceSettingsActivity extends Activity {
             list.addView(download);
         }
 
+        final TextView mode = text(modeLabel(), 17, padding);
+        mode.setClickable(true);
+        mode.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                boolean screen = !VoiceSettings.useVoiceInputScreen(VoiceSettingsActivity.this);
+                VoiceSettings.setUseVoiceInputScreen(VoiceSettingsActivity.this, screen);
+                mode.setText(modeLabel());
+            }
+        });
+        list.addView(mode);
+        list.addView(text("In the viewfinder: listens without leaving the camera. Voice input screen: "
+                + "opens Android's “Speak now” screen over the camera, which pauses for a moment; used "
+                + "automatically when listening in the viewfinder fails (for example error 5). Tap to change.",
+                14, 0));
+
         final TextView step = text("Step size: " + VoiceSettings.stepPercent(this) + "%", 17, padding);
         step.setClickable(true);
         step.setOnClickListener(new View.OnClickListener() {
@@ -143,6 +159,10 @@ public final class VoiceSettingsActivity extends Activity {
         scroll.addView(list);
         setContentView(scroll);
         ScreenText.brighten(scroll);
+    }
+
+    private String modeLabel() {
+        return "Listen: " + (VoiceSettings.useVoiceInputScreen(this) ? "Voice input screen" : "In the viewfinder");
     }
 
     private String offlineStatus() {

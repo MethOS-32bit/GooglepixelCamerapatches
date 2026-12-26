@@ -84,11 +84,26 @@ private val voiceControlResourcePatch = resourcePatch {
                 },
             )
 
+            // Android's voice input screen, used when listening in the viewfinder fails.
+            application.appendChild(
+                manifest.createElement("activity").apply {
+                    setAttribute("android:name", "$EXTENSION_PACKAGE.VoiceInputActivity")
+                    setAttribute("android:exported", "false")
+                    setAttribute("android:excludeFromRecents", "true")
+                    setAttribute("android:theme", "@android:style/Theme.Translucent.NoTitleBar")
+                },
+            )
+
             // Package visibility: the speech recognition service, for the non-on-device fallback.
             val queries = manifest.createElement("queries")
             queries.appendChild(manifest.createElement("intent").apply {
                 appendChild(manifest.createElement("action").apply {
                     setAttribute("android:name", "android.speech.RecognitionService")
+                })
+            })
+            queries.appendChild(manifest.createElement("intent").apply {
+                appendChild(manifest.createElement("action").apply {
+                    setAttribute("android:name", "android.speech.action.RECOGNIZE_SPEECH")
                 })
             })
             root.insertBefore(queries, application)
