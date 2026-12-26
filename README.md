@@ -4,8 +4,8 @@
 They add features to the camera: more quick access controls with saved positions and a Bluetooth
 remote, focus tools (a focus magnifier, manual focus in video, focus presets), two extra cameras
 (Burst and AutoSnap), a name and date stamp on photos, saving photos straight to a USB drive,
-SD card or cloud folder, opening photos in the gallery app of your choice, pro settings for Slow
-motion, and a fix for zoom buttons that ignore taps. The bundle also includes 13 patches ported from
+SD card or cloud folder, opening photos in the gallery app of your choice, and a fix for zoom buttons
+that ignore taps. The bundle also includes 13 patches ported from
 [Akshayykadam/Pixel-Camera](#patches-ported-from-akshayykadampixel-camera), such as Camera Looks and
 10-bit video.
 
@@ -23,7 +23,6 @@ motion, and a fix for zoom buttons that ignore taps. The bundle also includes 13
   [Focus distance readout](#focus-distance-readout),
   [Focus options in all photo modes](#focus-options-in-all-photo-modes),
   [Replace Camera Coach with focus button](#replace-camera-coach-with-focus-button)
-- Video: [Slow motion settings](#slow-motion-settings)
 - Extra cameras: [Burst camera](#burst-camera), [AutoSnap](#autosnap)
 - Photos: [Photo stamp](#photo-stamp), [Save photos to a folder](#save-photos-to-a-folder),
   [Choose the gallery app](#choose-the-gallery-app)
@@ -74,7 +73,6 @@ This repository's patches:
 | [Focus distance readout](#focus-distance-readout) | Shows the focus distance while you focus by hand | Settings > General > Show focus distance | No |
 | [Focus options in all photo modes](#focus-options-in-all-photo-modes) | Night Sight's Auto / Near / Far focus in every photo mode | Each photo mode's settings sheet | Yes (Auto) |
 | [Replace Camera Coach with focus button](#replace-camera-coach-with-focus-button) | Turns the Camera Coach button into an Auto / Near / Far focus button | Settings > General > Focus button instead of Camera Coach | No |
-| [Slow motion settings](#slow-motion-settings) | Save Slow motion clips at 24, 25, 30 or 60 fps so they play slowed down anywhere; bitrate, codec, sound, exposure and white balance lock | Settings > General > Slow motion | Yes, with Pixel Camera's own values until you change them |
 | [Burst camera](#burst-camera) | A burst camera: hold the shutter for hundreds of photos | **Burst** in the mode bar; Settings > General > Burst camera | Yes |
 | [AutoSnap](#autosnap) | A camera with an always-on magnifier whose shutter waits for perfect focus | **AutoSnap** in the mode bar; Settings > General > AutoSnap camera | Yes |
 | [Photo stamp](#photo-stamp) | Stamps your name and the date in a corner of each photo | Settings > General > Photo stamp | No |
@@ -98,7 +96,6 @@ The 13 ported patches are listed in
 | Focus button instead of Camera Coach | Switch, off by default | Replace Camera Coach with focus button |
 | Save photos to a folder | Opens a screen | Save photos to a folder |
 | Gallery app | Opens a screen | Choose the gallery app |
-| Slow motion | Opens a screen | Slow motion settings |
 | Burst camera | Opens the burst settings | Burst camera |
 | AutoSnap camera | Opens the AutoSnap settings | AutoSnap |
 | Bluetooth remote | Opens a screen | Bluetooth remote for quick access controls |
@@ -420,62 +417,6 @@ default). This patch needs (and pulls in) **Focus options in all photo modes**.
 - If there is no Coach button (for example, Camera Coach is turned off), the focus button is shown at
   the top right of the viewfinder instead.
 
-## Video
-
-### Slow motion settings
-
-Pro video settings for Pixel Camera's own **Slow motion** mode, in the spirit of apps such as
-mcpro24fps. The main one is the **playback frame rate**: Slow motion captures at 120 fps (1/4x) or
-240 fps (1/8x), and the file is saved to play at the frame rate you choose, so the clip is already
-slowed down in any player, editor or on any computer, with no conforming in an editor.
-
-**How to use it:** open Settings > General > **Slow motion**, tap a setting to step through its choices,
-then record in Slow motion as usual. Changes apply to the next recording.
-
-| Setting | Choices |
-|---|---|
-| Playback frame rate | **30 fps** (Pixel Camera default: 120 fps plays 4× slower, 240 fps 8×), **24 fps** (cinema: 5× and 10×), **25 fps** (PAL: 4.8× and 9.6×), or **60 fps** (240 fps plays 4× slower; 120 fps stays at 30 fps) |
-| Bitrate | Pixel Camera default, or 20, 40, 60, 100, 150 or 200 Mbps (capped at what the phone's encoder allows) |
-| Codec | Pixel Camera default, H.264 (plays everywhere) or HEVC / H.265 (smaller files at the same quality) |
-| Sound | Slowed down with the video (Pixel Camera default, deep pitch) or off |
-| Lock exposure while recording | Off (default) or on: the brightness stays as it was when recording started, so it doesn't pump or flicker |
-| Lock white balance while recording | Off (default) or on: the colours stay as they were when recording started |
-
-Things to know:
-
-- **Resolution doesn't change.** Slow motion already records at the largest size the camera allows at
-  120 or 240 fps (1080p on Pixels). Android's high-speed camera mode only offers a few sizes, and the
-  patch keeps Pixel Camera's.
-- **No manual shutter speed or ISO.** Android's high-speed camera mode (used for 120 and 240 fps)
-  ignores manual shutter speed, ISO and white balance in kelvin; it only honours exposure and white
-  balance locks and exposure compensation. So the locks are what this patch offers. To keep exposure
-  where you want it, point at a scene with the brightness you want (or set Pixel Camera's brightness
-  slider) before you start recording.
-- The speed label in the mode (1/4x, 1/8x) still shows Pixel Camera's own numbers; with 24 fps playback,
-  the clip plays 5× or 10× slower.
-- With 24 or 25 fps playback the sound is recorded at a lower sample rate (Android's slowed-down audio
-  is limited to a 192 kHz source), so it sounds duller.
-- Google Photos may still show its slow-motion speed controls for these clips.
-
-#### How it works
-
-- Pixel Camera records Slow motion with `MediaRecorder`: capture rate 120 or 240 fps, video frame rate
-  30 fps, and `MediaRecorder` stretches the timestamps so the file plays slowed down. It calls the
-  recorder through a small wrapper class (one method per `MediaRecorder` call), and sets it up in one
-  constructor (the one that logs `immediateFailedFuture: MediaRecorder.prepare() exception:`).
-- The patch matches each wrapper method to the `MediaRecorder` method it calls, so it finds the calls
-  without relying on obfuscated names. In the setup it passes the values for `setVideoEncoder`,
-  `setVideoEncodingBitRate`, `setVideoFrameRate` and `setAudioSamplingRate` through the extension
-  (`SlowMotion`) first, and passes the audio profile through it (no profile means no sound). With
-  another codec, the old codec's profile and level are left out.
-- Only recordings captured above 60 fps are changed. The capture rate comes from Pixel Camera's video
-  profile, read before anything is set.
-- `MediaRecorder` only slows a clip down when it is captured at more than twice the playback rate, so
-  60 fps playback applies to 240 fps only. The audio sample rate is lowered so that sample rate ×
-  capture fps / playback fps stays at most 192 kHz.
-- The locks set `CONTROL_AE_LOCK` and `CONTROL_AWB_LOCK` on the camera requests built during a Slow
-  motion recording, through the shared camera request hooks; they end when the recorder stops.
-
 ## Extra cameras
 
 Burst and AutoSnap are separate camera screens inside Pixel Camera, opened from chips added at the
@@ -766,12 +707,10 @@ Things to know for other gallery apps:
 | A bound Bluetooth button does nothing | Buttons work only with the camera screen open. Check the remote is on in Settings > General > Bluetooth remote, and bind the button again if the device was replaced. |
 | Tapping 2× or 5× does nothing | Choose *Zoom buttons work in every mode* when you patch (needed with *10x Viewfinder Quick Zoom*). |
 | The thumbnail still opens Google Photos | Check Settings > General > Gallery app. Google Photos always opens while the phone is locked, and for files the chosen app can't open. |
-| Slow motion clips still play at 30 fps | The setting applies from the next recording. 60 fps only works with 240 fps (1/8x). |
-| Slow motion recording fails with a high bitrate | Choose a lower bitrate; the phone's encoder may not keep up at 240 fps. |
 | Photos aren't stamped | Check the switch, and that a name or date format is set (the preview says when there's nothing to stamp). Only JPEG photos taken while the camera is running are stamped. |
 
 Log lines are tagged `MorpheCamera`, `MorpheMagnifier`, `MorpheBurst`, `MorpheAutoSnap`,
-`MorphePhotoStamp`, `MorpheSaveToFolder`, `MorpheGallery`, `MorpheSlowMotion`, `MorpheQuickAccess`, `MorpheBluetoothRemote` and
+`MorphePhotoStamp`, `MorpheSaveToFolder`, `MorpheGallery`, `MorpheQuickAccess`, `MorpheBluetoothRemote` and
 `MorpheSettings` (`adb logcat -s <tag>`).
 
 ## Patches ported from Akshayykadam/Pixel-Camera
