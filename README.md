@@ -9,6 +9,11 @@ fix for zoom buttons that ignore taps. The bundle also includes 13 patches porte
 [Akshayykadam/Pixel-Camera](#patches-ported-from-akshayykadampixel-camera), such as Camera Looks and
 10-bit video.
 
+It also has patches for **Google Photos**: the 16 patches of
+[MGP Patch](#google-photos-patches-from-mgp-patch) by Akash Sriram (GmsCore support, AMOLED dark
+theme, DCIM and backup folder control and more) and a patch that
+[removes the 200-item share limit](#google-photos-remove-share-limit).
+
 ## Contents
 
 - [Getting started](#getting-started)
@@ -28,6 +33,7 @@ fix for zoom buttons that ignore taps. The bundle also includes 13 patches porte
 - Photos: [Photo stamp](#photo-stamp), [Save photos to a folder](#save-photos-to-a-folder),
   [Choose the gallery app](#choose-the-gallery-app)
 - [Debug log](#debug-log)
+- [Google Photos patches (from MGP Patch)](#google-photos-patches-from-mgp-patch)
 - [Google Photos: Remove share limit](#google-photos-remove-share-limit)
 - [How the patches work together](#how-the-patches-work-together)
 - [Troubleshooting](#troubleshooting)
@@ -807,6 +813,48 @@ Things to know for other gallery apps:
 - This works with or without Camera Looks Backport, which has its own gallery hook that only acts on
   intents for Google Photos.
 
+## Google Photos patches (from MGP Patch)
+
+The Google Photos patches of [MGP Patch](https://github.com/Akash-Sriram/morphe-google-photos) by
+Akash Sriram (GPL-3.0), at upstream commit `6fe105e` (MGP Patch 1.20.0, December 2026), so one bundle
+patches both Pixel Camera and Google Photos. They are MGP Patch's own code; see
+[Changes from MGP Patch](#changes-from-mgp-patch) for the few changes. For help with these patches,
+see [MGP Patch's documentation](https://github.com/Akash-Sriram/morphe-google-photos).
+
+**How to use them:** if you also have the MGP Patch bundle in your Morphe manager, remove it, or each of
+these patches is listed twice. Then patch the Google Photos APK (the APKM bundle is fine) with this
+bundle: choose the patches you want, keeping **GmsCore support** for a normal (non-root) install, and
+install it over your patched Photos. Settings are in Google Photos > Settings > **Morphe settings**.
+
+| Patch | What it does | On by default |
+|---|---|---|
+| GmsCore support | Works with GmsCore / MicroG and installs as `app.morphe.android.apps.photos` next to stock Photos | Yes |
+| Morphe settings | The Morphe settings hub inside Google Photos settings: diagnostics, session logs and the other patches' settings | Yes |
+| AMOLED dark theme | True black dark surfaces; light mode unchanged | Yes |
+| Auto-download AI models | Downloads Gemini Nano, Magic Eraser and editing models ahead, so on-device AI tools work without waiting | No |
+| Custom branding | Changes the app name, and optionally the launcher icon and in-app logos | No |
+| DCIM & backup folder control | Camera/DCIM folders aren't backed up unless you turn it on; independent folder backup controls and upload badges | Yes |
+| External storage & USB media scanner | Shows photos and videos on USB drives and external storage | Yes |
+| Floating tab bar | Floating menu bar styles (Stock, Compact, Minimal) | Yes |
+| Google Photos toolkit | Native Media Toolkit, Safe Offload, Storage Cleaner and a resumable batch export queue | Yes |
+| Phenotype flag manager | An in-app feature flag manager with curated presets | Yes |
+| Remove telemetry & analytics | Removes the advertising ID permission and analytics receivers | Yes |
+| Restore Made for You & creation downloads | The Made for You carousel in Create, and saving Creations and Stories on the phone | Yes |
+| Share privacy & EXIF scrubber | Removes tracking parameters from shared links, and optionally location and other EXIF data from shared photos | Yes |
+| Spoof features | Spoofs a Pixel XL / Pixel 5 for unlimited backup and Pixel features | Yes |
+| Story fonts & Memory carousel | Google Sans fonts for stories (downloaded from Google Fonts when needed) and the Memory carousel style | Yes |
+| Timeline folder filter | Choose which device folders appear in the main timeline | Yes |
+
+#### Changes from MGP Patch
+
+- `Patch<*>` became `Patch` in `BaseCheckEnvironmentPatch.kt` and `GmsCoreSupportPatch.kt`, for the
+  newer patcher (2.8.2) this bundle uses.
+- The Google Sans font files aren't included (Google's fonts, not openly licensed); the patched app
+  downloads them from Google Fonts when a story needs them, as MGP Patch does when they're missing.
+- The extension (`photos-extension/`, MGP Patch's `extensions/shared/library`) is built without
+  shrinking, and MGP Patch's patch list and string check tools are left out.
+- *Remove share limit* uses the same Google Photos entry (`AppCompatibilities.GOOGLE_PHOTOS`).
+
 ## Google Photos: Remove share limit
 
 A patch for **Google Photos** (not Pixel Camera), in the same bundle. Developed on Google Photos
@@ -816,9 +864,8 @@ Google Photos refuses to share more than 200 items to other apps: "Selection too
 to 200 items this way." With this patch there is no count limit when sharing to apps (Quick Share, a
 file manager, a messaging app…).
 
-**How to use it:** in UP Manager, patch the Google Photos APK (the APKM bundle is fine) with
-**Remove share limit**, together with the patches you already use for Photos from their own bundle, and
-install it over your patched Photos.
+**How to use it:** select **Remove share limit** when you patch Google Photos with this bundle, along
+with the [Google Photos patches from MGP Patch](#google-photos-patches-from-mgp-patch) you want.
 
 Things to know:
 
@@ -987,7 +1034,9 @@ code cache and loads. Its only network use is downloading Google's Camera Looks 
 
 ## Building
 
-Requires JDK 17+. No Android SDK is needed.
+Requires JDK 17+ and an Android SDK with platform 35 or newer, for the Google Photos extension: set
+`ANDROID_HOME`, or `sdk.dir` in `local.properties`. (The Pixel Camera extension doesn't need it; it
+is compiled against stubs in `extension/stubs`.)
 
 ```sh
 ./gradlew :patches:buildAndroid
@@ -1026,3 +1075,9 @@ The patches in `patches/src/main/kotlin/app/methos/pixelcamera/kadam/` and the f
 [Akshayykadam/Pixel-Camera](https://github.com/Akshayykadam/Pixel-Camera), Copyright Akshay
 Kadam, GPLv3, with the changes listed in
 [Changes from upstream](#changes-from-upstream).
+
+The patches in `patches/src/main/kotlin/app/morphe/`, the files in `patches/src/main/resources/app/morphe/`,
+`patches/stub/` and `photos-extension/` are from
+[MGP Patch](https://github.com/Akash-Sriram/morphe-google-photos), Copyright Akash Sriram, GPL-3.0 with
+the additional terms of GPL section 7 that the Morphe project uses (see [NOTICE](NOTICE)), with the
+changes listed in [Changes from MGP Patch](#changes-from-mgp-patch).

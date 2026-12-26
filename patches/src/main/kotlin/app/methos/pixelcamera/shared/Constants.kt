@@ -36,15 +36,6 @@ object Constants {
 
     const val GOOGLE_PHOTOS_PACKAGE = "com.google.android.apps.photos"
 
-    val COMPATIBILITY_GOOGLE_PHOTOS = Compatibility(
-        name = "Google Photos",
-        packageName = GOOGLE_PHOTOS_PACKAGE,
-        apkFileType = ApkFileType.APKM,
-        appIconColor = 0x4285F4,
-        targets = listOf(
-            AppTarget(version = "8.3.0.1035852144"),
-            // Found by strings and code shape, not obfuscated names.
-            AppTarget(version = null, isExperimental = true),
-        ),
-    )
+    /** The same entry as the Google Photos patches from MGP Patch, so the app is listed once. */
+    val COMPATIBILITY_GOOGLE_PHOTOS = app.morphe.patches.shared.compat.AppCompatibilities.GOOGLE_PHOTOS
 }

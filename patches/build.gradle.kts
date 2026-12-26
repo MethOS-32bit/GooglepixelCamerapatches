@@ -28,7 +28,20 @@ patches {
 // generatePatchesList task but never bundled into the APK.
 val patchListGeneratorClasspath = configurations.create("patchListGeneratorClasspath")
 
+// Declaring repositories here replaces the plugin's, so these are all of them.
+repositories {
+    mavenCentral()
+    google()
+    maven { url = uri("https://jitpack.io") }
+}
+
+// Compiles the Google Photos extension (from MGP Patch); see compilePhotosExtension.
+val photosExtensionClasspath = configurations.create("photosExtensionClasspath")
+
 dependencies {
+    // Android API stubs for the Google Photos patches.
+    compileOnly(project(":patches:stub"))
+    photosExtensionClasspath(libs.androidx.annotation)
     compileOnly(libs.gson)
     patchListGeneratorClasspath(libs.gson)
 
@@ -89,7 +102,66 @@ val dexExtension = tasks.register("dexExtension") {
     }
 }
 
+// The Google Photos extension (from MGP Patch, photos-extension/) uses the Android API directly, so it
+// is compiled against android.jar from an Android SDK (ANDROID_HOME, ANDROID_SDK_ROOT or sdk.dir in
+// local.properties; platform 35 or newer) and dexed with desugaring. It is extensions/shared.mpe,
+// the name its patches load.
+val photosExtensionDir = rootProject.layout.projectDirectory.dir("photos-extension")
+
+fun androidJar(): File {
+    val local = rootProject.file("local.properties").takeIf { it.exists() }?.readLines()
+        ?.firstOrNull { it.startsWith("sdk.dir=") }?.substringAfter("=")
+    val sdk = listOfNotNull(System.getenv("ANDROID_HOME"), System.getenv("ANDROID_SDK_ROOT"), local)
+        .map(::File).firstOrNull { it.resolve("platforms").isDirectory }
+        ?: throw GradleException(
+            "The Google Photos extension needs an Android SDK with platform 35 or newer: set ANDROID_HOME " +
+                "or sdk.dir in local.properties",
+        )
+    return sdk.resolve("platforms").listFiles().orEmpty()
+        .mapNotNull { dir -> dir.name.removePrefix("android-").toIntOrNull()?.let { it to dir.resolve("android.jar") } }
+        .filter { (level, jar) -> level >= 35 && jar.exists() }
+        .maxByOrNull { it.first }?.second
+        ?: throw GradleException("No Android SDK platform 35 or newer in $sdk")
+}
+
+val compilePhotosExtension = tasks.register<JavaCompile>("compilePhotosExtension") {
+    source = fileTree(photosExtensionDir.dir("src/main/java"))
+    classpath = files(provider { androidJar() }) + photosExtensionClasspath
+    destinationDirectory.set(layout.buildDirectory.dir("photosExtension/classes"))
+    options.release.set(17)
+    options.compilerArgs.addAll(listOf("-Xlint:-options", "-nowarn"))
+    options.isWarnings = false
+}
+
+val dexPhotosExtension = tasks.register("dexPhotosExtension") {
+    val classesDir = compilePhotosExtension.flatMap { it.destinationDirectory }
+    val output = layout.buildDirectory.dir("generated/photosExtensionResources")
+    inputs.dir(classesDir)
+    outputs.dir(output)
+
+    doLast {
+        val dexDir = temporaryDir.apply { deleteRecursively(); mkdirs() }
+        val classFiles = classesDir.get().asFile.walk().filter { it.extension == "class" }.map { it.toPath() }.toList()
+        D8.run(
+            D8Command.builder()
+                .addProgramFiles(classFiles)
+                .addLibraryFiles(androidJar().toPath())
+                .addClasspathFiles(photosExtensionClasspath.files.map { it.toPath() })
+                .setMode(CompilationMode.RELEASE)
+                .setMinApiLevel(24)
+                .setOutput(dexDir.toPath(), OutputMode.DexIndexed)
+                .build()
+        )
+        val dexFiles = dexDir.listFiles().orEmpty().filter { it.extension == "dex" }
+        if (dexFiles.size != 1) throw GradleException("The Google Photos extension needs ${dexFiles.size} dex files")
+        val target = output.get().file("extensions/shared.mpe").asFile
+        target.parentFile.mkdirs()
+        dexFiles.single().copyTo(target, overwrite = true)
+    }
+}
+
 sourceSets["main"].resources.srcDir(dexExtension)
+sourceSets["main"].resources.srcDir(dexPhotosExtension)
 
 tasks {
     val patchesFile = jar.flatMap { it.archiveFile }

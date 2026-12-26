@@ -130,3 +130,6 @@ node_modules/
 # Ignore IDEA files
 .idea/
 local.properties
+
+# Source package named "build" (Google Photos patches from MGP Patch).
+!patches/src/main/kotlin/app/morphe/patches/all/misc/build/

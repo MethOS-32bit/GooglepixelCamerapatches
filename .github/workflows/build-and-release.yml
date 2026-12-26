@@ -45,6 +45,10 @@ jobs:
           IFS=. read -r major minor _ <<< "$base"
           echo "version=${major}.${minor}.${GITHUB_RUN_NUMBER}" >> "$GITHUB_OUTPUT"
 
+      # The Google Photos extension compiles against android.jar (GitHub's runners have an SDK).
+      - name: Android SDK platform
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" > /dev/null
+
       # buildAndroid adds classes.dex to the bundle, which Morphe Manager needs to load it on a phone.
       # It also runs checkAndroidApi, which fails if the patches use JDK APIs missing on Android.
       - name: Build
