@@ -13,4 +13,6 @@ public abstract class Context {
     public void grantUriPermission(String toPackage, android.net.Uri uri, int modeFlags) { throw new RuntimeException(); }
     public android.content.res.Resources.Theme getTheme() { throw new RuntimeException(); }
     public static final String KEYGUARD_SERVICE = "keyguard";
+    public static final String CLIPBOARD_SERVICE = "clipboard";
+    public int checkSelfPermission(String permission) { throw new RuntimeException(); }
 }

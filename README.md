@@ -464,7 +464,8 @@ on the Voice control screen, or in Android Settings search for "On-device recogn
 
 "Please", "camera" or "hey camera" before a command are fine, and numbers can be said as words or
 digits. The Voice control screen also has **Show the mic button**, **Listen** (in the viewfinder, or
-Android's voice input screen over the camera) and **Step size** (how far "up" and
+Android's voice input screen over the camera), **Test and log** (tests speech recognition away from the
+camera and shows what was tried; **Copy log** copies it to send) and **Step size** (how far "up" and
 "down" move a slider: 5, 10 or 20%).
 
 Things to know:
@@ -799,7 +800,7 @@ Things to know for other gallery apps:
 | A bound Bluetooth button does nothing | Buttons work only with the camera screen open. Check the remote is on in Settings > General > Bluetooth remote, and bind the button again if the device was replaced. |
 | Tapping 2× or 5× does nothing | Choose *Zoom buttons work in every mode* when you patch (needed with *10x Viewfinder Quick Zoom*). |
 | The thumbnail still opens Google Photos | Check Settings > General > Gallery app. Google Photos always opens while the phone is locked, and for files the chosen app can't open. |
-| The mic shows "Speech recognition error 5" or another number | When no recogniser works in the viewfinder, the mic switches to Android's voice input screen ("Speak now") over the camera, and keeps using it. Settings > General > Voice control > **Listen** switches back. `adb logcat -s MorpheVoice` shows each try. |
+| The mic shows "Speech recognition error 5" or another number | When no recogniser works in the viewfinder, the mic switches to Android's voice input screen ("Speak now") over the camera, and keeps using it. Settings > General > Voice control > **Listen** switches back. Settings > General > Voice control > **Test and log** shows each try without adb; **Copy log** copies it. |
 | The mic says offline speech isn't downloaded | Tap **Download offline speech** in Settings > General > Voice control, or add your language in Android Settings > "On-device recognition". |
 | A voice command says "not found on screen" | Say the button's name as shown (or as TalkBack reads it). `adb logcat -s MorpheVoice` lists the names on screen after a miss. |
 | Voice commands don't work while recording | The video is using the microphone; stop recording with the shutter. |

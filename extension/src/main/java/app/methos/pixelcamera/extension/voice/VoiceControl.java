@@ -322,7 +322,10 @@ public final class VoiceControl {
                 openVoiceInputScreen();
                 return;
             }
-            if (setups == null) setups = setups(activity);
+            if (setups == null) {
+                setups = setups(activity);
+                VoiceLog.add("Mic: " + environment(activity));
+            }
             if (setups.isEmpty()) {
                 show("Speech recognition isn't available on this phone");
                 return;
@@ -345,11 +348,11 @@ public final class VoiceControl {
                 }
                 recognizer.setRecognitionListener(this);
                 recognizer.startListening(recognizerIntent(setup.language));
-                Log.i(TAG, "Listening with " + setup);
+                VoiceLog.add("Listening with " + setup);
                 setListening(true);
                 show("Listening…", 8000);
             } catch (Throwable t) {
-                Log.w(TAG, "Could not start listening with " + setup, t);
+                VoiceLog.add("Could not start listening with " + setup, t);
                 destroyRecognizer();
                 if (!tryNextSetup()) {
                     setListening(false);
@@ -400,7 +403,7 @@ public final class VoiceControl {
             setListening(false);
             if (workingSetup != attempt) {
                 workingSetup = attempt;
-                Log.i(TAG, "Speech recognition works with " + setups.get(attempt));
+                VoiceLog.add("Speech recognition works with " + setups.get(attempt));
             }
             ArrayList<String> guesses = results == null ? null
                     : results.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
@@ -412,7 +415,7 @@ public final class VoiceControl {
                 show("Didn't catch that");
                 return;
             }
-            Log.i(TAG, "Heard " + guesses);
+            VoiceLog.add("Heard " + guesses);
             VoiceCommands.Command command = VoiceCommands.parse(guesses);
             if (command == null) {
                 show("“" + guesses.get(0) + "”: not a command");
@@ -421,7 +424,7 @@ public final class VoiceControl {
             try {
                 perform(command, guesses.get(0));
             } catch (Throwable t) {
-                Log.w(TAG, "Command failed: " + command, t);
+                VoiceLog.add("Command failed: " + command, t);
                 show("“" + guesses.get(0) + "” didn't work");
             }
         }
@@ -431,7 +434,7 @@ public final class VoiceControl {
             try {
                 activity.startActivity(new Intent(activity, VoiceInputActivity.class));
             } catch (Throwable t) {
-                Log.w(TAG, "Could not open the voice input screen", t);
+                VoiceLog.add("Could not open the voice input screen", t);
                 show("Speech recognition isn't available on this phone");
             }
         }
@@ -443,7 +446,7 @@ public final class VoiceControl {
                 destroyRecognizer();
                 return;
             }
-            Log.i(TAG, "Recognition error " + error + " (" + errorName(error) + ") with "
+            VoiceLog.add("Recognition error " + error + " (" + errorName(error) + ") with "
                     + (setups == null ? "?" : setups.get(attempt)));
             boolean setupProblem = error == 1 || error == 2 || error == 4 || error == 5
                     || error == 10 || error == 11 || error == 12 || error == 13;
@@ -456,7 +459,7 @@ public final class VoiceControl {
                 setListening(false);
                 workingSetup = 0;
                 VoiceSettings.setUseVoiceInputScreen(activity, true);
-                Log.i(TAG, "Switching to the voice input screen after error " + error);
+                VoiceLog.add("Switching to the voice input screen after error " + error);
                 openVoiceInputScreen();
                 return;
             }
@@ -499,7 +502,7 @@ public final class VoiceControl {
             try {
                 recognizer.triggerModelDownload(recognizerIntent(Locale.getDefault().toLanguageTag()));
             } catch (Throwable t) {
-                Log.w(TAG, "Could not ask for the offline speech download", t);
+                VoiceLog.add("Could not ask for the offline speech download", t);
             }
         }
 
@@ -653,13 +656,13 @@ public final class VoiceControl {
                             receiver.onReceive(activity, new Intent(REMOTE_KEY_ACTION)
                                     .putExtra("key_value", key).putExtra("key_down", false));
                         } catch (Throwable t) {
-                            Log.w(TAG, "Remote key " + key + " up failed", t);
+                            VoiceLog.add("Remote key " + key + " up failed", t);
                         }
                     }
                 }, 80);
                 return true;
             } catch (Throwable t) {
-                Log.w(TAG, "Remote key " + key + " failed", t);
+                VoiceLog.add("Remote key " + key + " failed", t);
                 return false;
             }
         }
@@ -922,7 +925,7 @@ public final class VoiceControl {
             for (String name : names) {
                 ScreenControls.Item item = ScreenControls.find(items, name, 100);
                 if (item != null && item.click()) {
-                    Log.i(TAG, "Opened " + item.label);
+                    VoiceLog.add("Opened " + item.label);
                     return true;
                 }
             }
@@ -941,7 +944,7 @@ public final class VoiceControl {
         }
 
         private void logScreen(List<ScreenControls.Item> items) {
-            Log.i(TAG, "On screen: " + ScreenControls.describe(items));
+            VoiceLog.add("On screen: " + ScreenControls.describe(items));
         }
 
         // endregion
@@ -981,7 +984,7 @@ public final class VoiceControl {
             try {
                 activity.startActivity(new Intent(activity, VoiceSettingsActivity.class));
             } catch (Throwable t) {
-                Log.w(TAG, "Could not open the voice settings", t);
+                VoiceLog.add("Could not open the voice settings", t);
             }
         }
 
@@ -995,7 +998,7 @@ public final class VoiceControl {
     // region Helpers
 
     /** One way of setting up the recogniser. */
-    private static final class Setup {
+    static final class Setup {
         final boolean onDevice;
         /** Language tag, or null for the recogniser's own default. */
         final String language;
@@ -1020,7 +1023,7 @@ public final class VoiceControl {
      * recogniser's own default language, and US English; then the default recogniser (on Pixels,
      * Google's, which stays offline when its offline speech is installed).
      */
-    private static List<Setup> setups(Context context) {
+    static List<Setup> setups(Context context) {
         String tag = Locale.getDefault().toLanguageTag();
         boolean english = "en".equals(Locale.getDefault().getLanguage());
         List<Setup> setups = new ArrayList<Setup>();
@@ -1044,6 +1047,32 @@ public final class VoiceControl {
             setups.add(new Setup(false, null));
         }
         return setups;
+    }
+
+    /** For the log: what this phone offers for speech recognition. */
+    static String environment(Context context) {
+        StringBuilder text = new StringBuilder("Android ").append(Build.VERSION.SDK_INT);
+        try {
+            text.append(", on-device ").append(Build.VERSION.SDK_INT >= 31
+                    && SpeechRecognizer.isOnDeviceRecognitionAvailable(context));
+        } catch (Throwable t) {
+            text.append(", on-device ?");
+        }
+        try {
+            text.append(", recogniser ").append(SpeechRecognizer.isRecognitionAvailable(context));
+        } catch (Throwable t) {
+            text.append(", recogniser ?");
+        }
+        try {
+            text.append(", service ").append(android.provider.Settings.Secure.getString(
+                    context.getContentResolver(), "voice_recognition_service"));
+        } catch (Throwable ignored) {
+        }
+        text.append(", mic ").append(context.checkSelfPermission(Manifest.permission.RECORD_AUDIO)
+                == PackageManager.PERMISSION_GRANTED ? "allowed" : "not allowed");
+        text.append(", language ").append(Locale.getDefault().toLanguageTag());
+        text.append(", app ").append(context.getPackageName());
+        return text.toString();
     }
 
     static Intent recognizerIntent(String language) {

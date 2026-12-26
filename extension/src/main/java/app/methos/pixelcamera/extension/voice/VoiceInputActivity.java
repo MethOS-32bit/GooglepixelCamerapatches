@@ -36,7 +36,7 @@ public final class VoiceInputActivity extends Activity {
         try {
             startActivityForResult(intent, REQUEST);
         } catch (Throwable t) {
-            Log.w("MorpheVoice", "No voice input screen", t);
+            VoiceLog.add("No voice input screen", t);
             Toast.makeText(this, "This phone has no voice input. Install or turn on the Google app.",
                     Toast.LENGTH_LONG).show();
             finish();
@@ -55,7 +55,10 @@ public final class VoiceInputActivity extends Activity {
         if (requestCode != REQUEST) return;
         ArrayList<String> results = resultCode == RESULT_OK && data != null
                 ? data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS) : null;
-        Log.i("MorpheVoice", "Voice input screen: " + resultCode + " " + results);
+        String[] names = {"cancelled", "ok", "no match", "client error", "server error", "network error", "audio error"};
+        int index = resultCode == RESULT_OK ? 1 : resultCode == 0 ? 0 : resultCode + 1;
+        VoiceLog.add("Voice input screen: " + (index >= 0 && index < names.length ? names[index] : "result " + resultCode)
+                + (results != null ? ", heard " + results : ""));
         VoiceControl.onVoiceInputResults(results);
         finish();
         overridePendingTransition(0, 0);

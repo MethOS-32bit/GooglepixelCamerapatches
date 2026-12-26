@@ -133,6 +133,46 @@ public final class VoiceSettingsActivity extends Activity {
         list.addView(step);
         list.addView(text("How far “up” and “down” move a slider. Tap to change.", 14, 0));
 
+        // Test and log
+        list.addView(text("Test and log", 20, padding));
+        list.addView(text("Test listens here, away from the camera, trying each way of recognising speech in "
+                + "turn. The log shows what the mic and Test tried and what went wrong; Copy puts it on the "
+                + "clipboard to send.", 14, 0));
+        LinearLayout buttons = new LinearLayout(this);
+        testButton = new Button(this);
+        testButton.setText("Test");
+        testButton.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                startTest();
+            }
+        });
+        buttons.addView(testButton);
+        Button copy = new Button(this);
+        copy.setText("Copy log");
+        copy.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                copyLog();
+            }
+        });
+        buttons.addView(copy);
+        Button clear = new Button(this);
+        clear.setText("Clear");
+        clear.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                VoiceLog.clear();
+                refreshLog();
+            }
+        });
+        buttons.addView(clear);
+        list.addView(buttons);
+        logView = text("", 12, padding / 3);
+        logView.setTextIsSelectable(true);
+        list.addView(logView);
+        refreshLog();
+
         list.addView(text("What you can say", 20, padding));
         list.addView(text("Words like “please”, “camera” or “hey camera” at the start are fine. Numbers can be "
                 + "said as words or digits.", 14, 0));
@@ -160,6 +200,149 @@ public final class VoiceSettingsActivity extends Activity {
         setContentView(scroll);
         ScreenText.brighten(scroll);
     }
+
+    // region Test
+
+    private Button testButton;
+    private TextView logView;
+    private SpeechRecognizer testRecognizer;
+    private java.util.List<VoiceControl.Setup> testSetups;
+    private int testAttempt;
+
+    private void refreshLog() {
+        if (logView != null) logView.setText(VoiceLog.text());
+    }
+
+    private void copyLog() {
+        try {
+            android.content.ClipboardManager clipboard =
+                    (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+            clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Voice control log",
+                    VoiceControl.environment(this) + "\n" + VoiceLog.text()));
+            Toast.makeText(this, "Log copied", Toast.LENGTH_SHORT).show();
+        } catch (Throwable t) {
+            Toast.makeText(this, "Couldn't copy: " + t, Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void startTest() {
+        if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{android.Manifest.permission.RECORD_AUDIO}, 1);
+            VoiceLog.add("Test: asked for the microphone");
+            refreshLog();
+            return;
+        }
+        VoiceLog.add("Test: " + VoiceControl.environment(this));
+        testSetups = VoiceControl.setups(this);
+        if (testSetups.isEmpty()) {
+            VoiceLog.add("Test: no speech recognition on this phone");
+            refreshLog();
+            return;
+        }
+        testAttempt = 0;
+        runTest();
+    }
+
+    private void runTest() {
+        stopTest();
+        final VoiceControl.Setup setup = testSetups.get(testAttempt);
+        try {
+            testRecognizer = setup.onDevice
+                    ? SpeechRecognizer.createOnDeviceSpeechRecognizer(this)
+                    : SpeechRecognizer.createSpeechRecognizer(this);
+            testRecognizer.setRecognitionListener(new android.speech.RecognitionListener() {
+                @Override
+                public void onReadyForSpeech(Bundle params) {
+                    VoiceLog.add("Test: ready (" + setup + ")");
+                    testButton.setText("Speak now…");
+                    refreshLog();
+                }
+
+                @Override
+                public void onBeginningOfSpeech() {
+                }
+
+                @Override
+                public void onRmsChanged(float rmsdB) {
+                }
+
+                @Override
+                public void onBufferReceived(byte[] buffer) {
+                }
+
+                @Override
+                public void onEndOfSpeech() {
+                }
+
+                @Override
+                public void onError(int error) {
+                    VoiceLog.add("Test: error " + error + " (" + VoiceControl.errorName(error) + ") with " + setup);
+                    nextTest();
+                }
+
+                @Override
+                public void onResults(Bundle results) {
+                    java.util.ArrayList<String> heard = results == null ? null
+                            : results.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
+                    VoiceLog.add("Test: works with " + setup + ", heard " + heard);
+                    testButton.setText("Test");
+                    stopTest();
+                    refreshLog();
+                }
+
+                @Override
+                public void onPartialResults(Bundle partialResults) {
+                }
+
+                @Override
+                public void onEvent(int eventType, Bundle params) {
+                }
+            });
+            testRecognizer.startListening(VoiceControl.recognizerIntent(setup.language));
+            testButton.setText("Starting…");
+        } catch (Throwable t) {
+            VoiceLog.add("Test: couldn't start " + setup, t);
+            nextTest();
+        }
+        refreshLog();
+    }
+
+    private void nextTest() {
+        stopTest();
+        testAttempt++;
+        if (testSetups != null && testAttempt < testSetups.size()) {
+            runTest();
+        } else {
+            VoiceLog.add("Test: no way of listening worked here");
+            testButton.setText("Test");
+            refreshLog();
+        }
+    }
+
+    private void stopTest() {
+        if (testRecognizer != null) {
+            try {
+                testRecognizer.destroy();
+            } catch (Throwable ignored) {
+            }
+            testRecognizer = null;
+        }
+    }
+
+    @Override
+    protected void onPause() {
+        stopTest();
+        if (testButton != null) testButton.setText("Test");
+        super.onPause();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        refreshLog();
+    }
+
+    // endregion
 
     private String modeLabel() {
         return "Listen: " + (VoiceSettings.useVoiceInputScreen(this) ? "Voice input screen" : "In the viewfinder");
@@ -192,7 +375,7 @@ public final class VoiceSettingsActivity extends Activity {
             Toast.makeText(this, "Asked Android to download offline speech for your language",
                     Toast.LENGTH_LONG).show();
         } catch (Throwable t) {
-            Log.w("MorpheVoice", "Offline speech download", t);
+            VoiceLog.add("Offline speech download", t);
             Toast.makeText(this, "Couldn't start the download: " + t.getMessage(), Toast.LENGTH_LONG).show();
         }
     }
