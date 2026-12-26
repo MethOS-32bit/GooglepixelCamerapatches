@@ -87,6 +87,21 @@ public final class QuickAccessPresets {
 
     // region Hooks called by the patched Quick access controller
 
+    private static java.lang.ref.WeakReference<Object> controller = new java.lang.ref.WeakReference<Object>(null);
+
+    /** A Quick access controller was created. Called from its constructor. */
+    public static void onControllerCreated(Object quickAccessController) {
+        controller = new java.lang.ref.WeakReference<Object>(quickAccessController);
+    }
+
+    /**
+     * The latest Quick access controller (implements {@link QuickAccessHost} and
+     * {@link QuickAccessPanel}), or null.
+     */
+    public static Object controller() {
+        return controller.get();
+    }
+
     /** The panel is about to be built and shown. */
     public static void onPanelBuilding(Object host) {
         try {

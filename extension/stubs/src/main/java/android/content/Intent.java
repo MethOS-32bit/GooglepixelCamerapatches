@@ -21,4 +21,7 @@ public class Intent {
     public Intent setComponent(ComponentName component) { throw new RuntimeException(); }
     public Intent setDataAndType(android.net.Uri data, String type) { throw new RuntimeException(); }
     public ComponentName resolveActivity(android.content.pm.PackageManager pm) { throw new RuntimeException(); }
+    public Intent putExtra(String name, String value) { throw new RuntimeException(); }
+    public Intent putExtra(String name, int value) { throw new RuntimeException(); }
+    public Intent putExtra(String name, boolean value) { throw new RuntimeException(); }
 }

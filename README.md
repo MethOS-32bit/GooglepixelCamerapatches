@@ -4,8 +4,8 @@
 They add features to the camera: more quick access controls with saved positions and a Bluetooth
 remote, focus tools (a focus magnifier, manual focus in video, focus presets), two extra cameras
 (Burst and AutoSnap), a name and date stamp on photos, saving photos straight to a USB drive,
-SD card or cloud folder, opening photos in the gallery app of your choice, and a fix for zoom buttons
-that ignore taps. The bundle also includes 13 patches ported from
+SD card or cloud folder, opening photos in the gallery app of your choice, offline voice control, and a
+fix for zoom buttons that ignore taps. The bundle also includes 13 patches ported from
 [Akshayykadam/Pixel-Camera](#patches-ported-from-akshayykadampixel-camera), such as Camera Looks and
 10-bit video.
 
@@ -23,6 +23,7 @@ that ignore taps. The bundle also includes 13 patches ported from
   [Focus distance readout](#focus-distance-readout),
   [Focus options in all photo modes](#focus-options-in-all-photo-modes),
   [Replace Camera Coach with focus button](#replace-camera-coach-with-focus-button)
+- [Voice control](#voice-control)
 - Extra cameras: [Burst camera](#burst-camera), [AutoSnap](#autosnap)
 - Photos: [Photo stamp](#photo-stamp), [Save photos to a folder](#save-photos-to-a-folder),
   [Choose the gallery app](#choose-the-gallery-app)
@@ -73,6 +74,7 @@ This repository's patches:
 | [Focus distance readout](#focus-distance-readout) | Shows the focus distance while you focus by hand | Settings > General > Show focus distance | No |
 | [Focus options in all photo modes](#focus-options-in-all-photo-modes) | Night Sight's Auto / Near / Far focus in every photo mode | Each photo mode's settings sheet | Yes (Auto) |
 | [Replace Camera Coach with focus button](#replace-camera-coach-with-focus-button) | Turns the Camera Coach button into an Auto / Near / Far focus button | Settings > General > Focus button instead of Camera Coach | No |
+| [Voice control](#voice-control) | Tap the mic and say a command, recognised offline: shutter, record, zoom, focus, modes, sliders and any setting by name | Mic button on the viewfinder; Settings > General > Voice control | Yes (the mic button shows) |
 | [Burst camera](#burst-camera) | A burst camera: hold the shutter for hundreds of photos | **Burst** in the mode bar; Settings > General > Burst camera | Yes |
 | [AutoSnap](#autosnap) | A camera with an always-on magnifier whose shutter waits for perfect focus | **AutoSnap** in the mode bar; Settings > General > AutoSnap camera | Yes |
 | [Photo stamp](#photo-stamp) | Stamps your name and the date in a corner of each photo | Settings > General > Photo stamp | No |
@@ -96,6 +98,7 @@ The 13 ported patches are listed in
 | Focus button instead of Camera Coach | Switch, off by default | Replace Camera Coach with focus button |
 | Save photos to a folder | Opens a screen | Save photos to a folder |
 | Gallery app | Opens a screen | Choose the gallery app |
+| Voice control | Opens a screen with the command list | Voice control |
 | Burst camera | Opens the burst settings | Burst camera |
 | AutoSnap camera | Opens the AutoSnap settings | AutoSnap |
 | Bluetooth remote | Opens a screen | Bluetooth remote for quick access controls |
@@ -427,6 +430,75 @@ default). This patch needs (and pulls in) **Focus options in all photo modes**.
 - If there is no Coach button (for example, Camera Coach is turned off), the focus button is shown at
   the top right of the viewfinder instead.
 
+## Voice control
+
+A mic button at the top left of the viewfinder. Tap it, say one command, and the camera does it. The
+speech is recognised on the phone with Android's on-device speech recognition, so it works offline;
+nothing is sent anywhere.
+
+**How to use it:** tap the mic (it turns red while it listens), then say a command, such as "take a
+photo", "zoom 5", "focus 2 metres", "night sight" or "timer 3". A label at the top of the viewfinder
+shows what it did. Long press the mic, say "help", or open Settings > General > **Voice control** for the
+settings and the full list of commands.
+
+**Requirements:** the microphone permission for the camera (it asks the first time; Pixel Camera
+usually has it already for video sound) and offline speech for your language. On a Pixel it is
+normally installed; if the label says offline speech isn't downloaded, tap **Download offline speech**
+on the Voice control screen, or in Android Settings search for "On-device recognition".
+
+| Say | What happens |
+|---|---|
+| "Take a photo", "cheese", "shoot" | Presses the shutter |
+| "Start recording" / "stop" | Starts or stops a video; switches to Video first if needed |
+| "Zoom 5", "zoom two point five", "10x", "zoom in", "zoom out", "ultra wide" | Zooms, within the camera's limits |
+| "Focus" | Focuses on the middle of the picture |
+| "Focus 2 metres", "focus 50 cm", "focus 6 feet", "focus infinity", "focus close" | Locks focus at that distance |
+| "Auto focus" | Back to Pixel Camera's own focus |
+| "Brightness 60", "shadows up", "white balance max", "brightness reset" | Moves a slider on the Quick access panel |
+| "Open controls", "close controls" | Opens or closes the Quick access panel |
+| "Switch camera", "selfie", "back camera" | Switches cameras |
+| "Night Sight", "portrait mode", "video", "photo mode", "slow motion", "time lapse", "panorama" | Switches mode |
+| "Timer 3", "timer off", "flash off", "flash auto", "grid", "ratio 16 by 9", "turn on top shot" | Picks that option on the screen or on Pixel Camera's settings panel |
+| "Tap …", "turn on …", "turn off …" | Taps anything on the screen with that name |
+| "Help", "what can I say" | Opens the command list |
+
+"Please", "camera" or "hey camera" before a command are fine, and numbers can be said as words or
+digits. The Voice control screen also has **Show the mic button** and **Step size** (how far "up" and
+"down" move a slider: 5, 10 or 20%).
+
+Things to know:
+
+- **Any other setting** is found by the name Pixel Camera gives it on screen, the name TalkBack reads
+  out. If it isn't on screen, the viewfinder's settings panel is opened and searched too. If a command
+  says "not found on screen", say the name exactly as it is shown.
+- **Sliders** work for the controls on the Quick access panel; choose which are there in Settings > Quick
+  access controls. "Exposure" also means brightness, and "temperature" white balance.
+- **While a video records**, the microphone may be busy with the video's sound, so voice commands may
+  not work until it stops; tap the shutter to stop.
+- A **focus distance** stays until you say "auto focus" or close the camera. Fixed-focus cameras (some
+  front cameras) ignore it.
+- Pixel Camera's own settings screens (Settings > …) aren't voice controlled; the mic works on the
+  viewfinder.
+
+#### How it works
+
+- Recognition uses `SpeechRecognizer.createOnDeviceSpeechRecognizer` (offline); phones without one use
+  the default recogniser with `EXTRA_PREFER_OFFLINE`. The recogniser's guesses are matched against the
+  commands (extension `voice.VoiceCommands`).
+- **Shutter, record and "focus"** press Pixel Camera's own remote control keys: the camera listens for
+  `com.google.android.apps.camera.remotecontrol.remotekey` (what a Pixel Watch's camera remote sends),
+  and the patch reports that receiver to the extension when it is created. Key 1 is the shutter, key 2
+  taps to focus in the middle.
+- **Zoom**: the patch makes the zoom controller (the class whose `zoomTo` animation the zoom buttons
+  use) report itself and implement `ZoomController`: the current zoom, the same `zoomTo` call a zoom
+  button makes, and the minimum, maximum and normalization factor from its `ZoomUiConfig`.
+- **Focus distances** go through the shared manual focus code (the same as Manual focus in video).
+- **Sliders** go through the Quick access controller, shared with the Bluetooth remote (which is why
+  this patch includes Quick access save and erase buttons).
+- **Modes, switching cameras and other settings** are tapped on screen. Classic views are read
+  directly; Pixel Camera's Jetpack Compose parts are read through the node tree TalkBack uses and tapped
+  with its click action.
+
 ## Extra cameras
 
 Burst and AutoSnap are separate camera screens inside Pixel Camera, opened from chips added at the
@@ -695,6 +767,8 @@ Things to know for other gallery apps:
   the next time the camera opens (Save photos to a folder) or may stay unstamped (Photo stamp).
 - **Focus magnifier, Manual focus in video and Focus distance readout** can be used together: drag the
   video focus slider, read the distance at the top, and check sharpness in the magnifier.
+- **Voice control** works with every other patch: "focus 2 metres" overrides Manual focus in video and the
+  focus presets until "auto focus"; its sliders are the Quick access panel's, as with the Bluetooth remote.
 - **Bluetooth remote** needs no other patch, but is most useful with *Three quick access controls per
   side* and the ported *Viewfinder Quick Access Controls*.
 - **Ported patches that replace whole classes** (10x zoom, Quick Access, Portrait): this repository's
@@ -717,10 +791,13 @@ Things to know for other gallery apps:
 | A bound Bluetooth button does nothing | Buttons work only with the camera screen open. Check the remote is on in Settings > General > Bluetooth remote, and bind the button again if the device was replaced. |
 | Tapping 2× or 5× does nothing | Choose *Zoom buttons work in every mode* when you patch (needed with *10x Viewfinder Quick Zoom*). |
 | The thumbnail still opens Google Photos | Check Settings > General > Gallery app. Google Photos always opens while the phone is locked, and for files the chosen app can't open. |
+| The mic says offline speech isn't downloaded | Tap **Download offline speech** in Settings > General > Voice control, or add your language in Android Settings > "On-device recognition". |
+| A voice command says "not found on screen" | Say the button's name as shown (or as TalkBack reads it). `adb logcat -s MorpheVoice` lists the names on screen after a miss. |
+| Voice commands don't work while recording | The video is using the microphone; stop recording with the shutter. |
 | Photos aren't stamped | Check the switch, and that a name or date format is set (the preview says when there's nothing to stamp). Only JPEG photos taken while the camera is running are stamped. |
 
 Log lines are tagged `MorpheCamera`, `MorpheMagnifier`, `MorpheBurst`, `MorpheAutoSnap`,
-`MorphePhotoStamp`, `MorpheSaveToFolder`, `MorpheGallery`, `MorpheQuickAccess`, `MorpheBluetoothRemote` and
+`MorphePhotoStamp`, `MorpheSaveToFolder`, `MorpheGallery`, `MorpheQuickAccess`, `MorpheBluetoothRemote`, `MorpheVoice` and
 `MorpheSettings` (`adb logcat -s <tag>`).
 
 ## Patches ported from Akshayykadam/Pixel-Camera

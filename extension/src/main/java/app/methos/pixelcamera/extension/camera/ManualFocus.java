@@ -9,6 +9,7 @@ import android.util.Log;
 
 import app.methos.pixelcamera.extension.focuspresets.FocusPresets;
 import app.methos.pixelcamera.extension.videofocus.VideoFocus;
+import app.methos.pixelcamera.extension.voice.VoiceFocus;
 
 import java.util.Collections;
 import java.util.Map;
@@ -52,7 +53,7 @@ public final class ManualFocus {
     }
 
     static boolean used() {
-        return VideoFocus.enabled() || FocusPresets.enabled();
+        return VideoFocus.enabled() || FocusPresets.enabled() || VoiceFocus.enabled();
     }
 
     static synchronized void start() {
@@ -64,12 +65,18 @@ public final class ManualFocus {
 
     /** Whether any feature may currently want a fixed distance. Cheap; no camera lookups. */
     private static boolean wanted() {
-        return (VideoFocus.enabled() && VideoFocus.wanted()) || (FocusPresets.enabled() && FocusPresets.wanted());
+        return (VoiceFocus.enabled() && VoiceFocus.wanted())
+                || (VideoFocus.enabled() && VideoFocus.wanted()) || (FocusPresets.enabled() && FocusPresets.wanted());
     }
 
     /** The distance in diopters to use for a camera, or a negative number for the app's own focus. */
     private static float target(String cameraId) {
         if (cameraId == null) return -1f;
+        // A distance said by voice wins until "auto focus".
+        if (VoiceFocus.enabled()) {
+            float distance = VoiceFocus.target(cameraId);
+            if (distance >= 0f) return distance;
+        }
         if (VideoFocus.enabled()) {
             float distance = VideoFocus.target(cameraId);
             if (distance >= 0f) return distance;

@@ -60,4 +60,10 @@ public class View {
         void onLayoutChange(View v, int left, int top, int right, int bottom,
                             int oldLeft, int oldTop, int oldRight, int oldBottom);
     }
+    public CharSequence getContentDescription() { throw new RuntimeException(); }
+    public boolean isClickable() { throw new RuntimeException(); }
+    public boolean isLongClickable() { throw new RuntimeException(); }
+    public boolean performClick() { throw new RuntimeException(); }
+    public boolean getGlobalVisibleRect(android.graphics.Rect r) { throw new RuntimeException(); }
+    public android.view.accessibility.AccessibilityNodeProvider getAccessibilityNodeProvider() { throw new RuntimeException(); }
 }

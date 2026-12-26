@@ -10,6 +10,7 @@ import android.util.Log;
 
 import app.methos.pixelcamera.extension.focuspresets.FocusPresets;
 import app.methos.pixelcamera.extension.focusreadout.FocusReadout;
+import app.methos.pixelcamera.extension.voice.VoiceControl;
 import app.methos.pixelcamera.extension.videofocus.VideoFocus;
 
 import java.util.Collections;
@@ -54,6 +55,7 @@ public final class CameraRequests {
         if (VideoFocus.enabled()) VideoFocus.start();
         if (FocusPresets.enabled()) FocusPresets.start();
         if (FocusReadout.enabled()) FocusReadout.start();
+        if (VoiceControl.enabled()) VoiceControl.start(context);
     }
 
     public static Context context() {

@@ -36,7 +36,6 @@ public final class BluetoothRemote {
     private static final int ANDROID_CONTENT_ID = 0x01020002; // android.R.id.content
     private static final long LABEL_MS = 2000;
 
-    private static WeakReference<Object> controller = new WeakReference<Object>(null);
     /** The selected control's key; kept when the panel closes, so reopening keeps the selection. */
     private static String selectedKey;
 
@@ -53,11 +52,6 @@ public final class BluetoothRemote {
     }
 
     // region Hooks
-
-    /** The Quick access controller was created. Called from its constructor. */
-    public static void onControllerCreated(Object quickAccessController) {
-        controller = new WeakReference<Object>(quickAccessController);
-    }
 
     /**
      * A key event reached an activity. Returns true when it was a bound button and was handled,
@@ -88,7 +82,7 @@ public final class BluetoothRemote {
     // region Actions
 
     private static void perform(Activity activity, int action, boolean repeat) {
-        Object host = controller.get();
+        Object host = QuickAccessPresets.controller();
         if (!(host instanceof QuickAccessPanel) || !(host instanceof QuickAccessHost)) {
             showLabel(activity, "Quick access controls aren't ready");
             return;
