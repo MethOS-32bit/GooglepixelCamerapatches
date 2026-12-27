@@ -9,6 +9,7 @@ import android.content.Intent;
 import android.content.IntentSender;
 import android.net.Uri;
 import android.os.Build;
+import android.os.Looper;
 import android.os.Parcelable;
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
@@ -21,6 +22,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Coordinates Shared Link tracking-parameter stripping and lossless Clean Share EXIF scrubbing
@@ -229,8 +231,17 @@ public final class SharePrivacyHook {
             }
         }
 
-        Map<Uri, Uri> scrubCache = new HashMap<>();
-        if (isCleanShareExifEnabled(ctx) && ctx != null) {
+        Map<Uri, Uri> scrubCache = new ConcurrentHashMap<>();
+        boolean scrubExif = isCleanShareExifEnabled(ctx) && ctx != null;
+        if (scrubExif && Looper.myLooper() == Looper.getMainLooper()) {
+            // Opening the photos (Photos' own provider may wait for them) must not run on the main
+            // thread: clean them on a background thread, wait a little, then share with the clean
+            // copies that are ready and the originals for the rest.
+            prepareOffMainThread(ctx, intent, scrubCache);
+            CACHE_ONLY.set(Boolean.TRUE);
+        }
+        try {
+        if (scrubExif) {
             boolean scrubbedAny = false;
             if (Intent.ACTION_SEND.equals(action)) {
                 Uri streamUri = intent.getParcelableExtra(Intent.EXTRA_STREAM);
@@ -275,7 +286,70 @@ public final class SharePrivacyHook {
                 }
             }
         }
+        } finally {
+            CACHE_ONLY.remove();
+        }
         return intent;
+    }
+
+    /** Longest the share sheet waits for clean copies (Android reports a freeze after 5 s). */
+    private static final long MAIN_THREAD_BUDGET_MS = 2500;
+    /** On the main thread: use only clean copies already made, never open a photo. */
+    private static final ThreadLocal<Boolean> CACHE_ONLY = new ThreadLocal<>();
+
+    private static void prepareOffMainThread(final Context ctx, Intent intent, final Map<Uri, Uri> cache) {
+        final ArrayList<Uri> uris = new ArrayList<>();
+        String action = intent.getAction();
+        if (Intent.ACTION_SEND.equals(action)) {
+            Uri u = intent.getParcelableExtra(Intent.EXTRA_STREAM);
+            if (u != null) uris.add(u);
+        } else if (Intent.ACTION_SEND_MULTIPLE.equals(action)) {
+            ArrayList<Uri> list = intent.getParcelableArrayListExtra(Intent.EXTRA_STREAM);
+            if (list != null) for (Uri u : list) if (u != null) uris.add(u);
+        }
+        ClipData clip = intent.getClipData();
+        if (clip != null) {
+            for (int i = 0; i < clip.getItemCount(); i++) {
+                Uri u = clip.getItemAt(i).getUri();
+                if (u != null && "content".equalsIgnoreCase(u.getScheme()) && !uris.contains(u)) uris.add(u);
+            }
+        }
+        if (uris.isEmpty()) return;
+
+        final boolean[] stop = {false};
+        final int[] done = {0};
+        Thread worker = new Thread(() -> {
+            for (Uri u : uris) {
+                synchronized (stop) {
+                    if (stop[0]) return;
+                }
+                try {
+                    Uri clean = scrubContentUri(ctx, u, cache);
+                    if (clean != null) cache.put(u, clean);
+                } catch (Throwable ignored) {
+                }
+                synchronized (stop) {
+                    done[0]++;
+                }
+            }
+        }, "MorpheCleanShare");
+        worker.setDaemon(true);
+        worker.start();
+        try {
+            worker.join(MAIN_THREAD_BUDGET_MS);
+        } catch (InterruptedException ignored) {
+        }
+        int finished;
+        synchronized (stop) {
+            stop[0] = true;
+            finished = done[0];
+        }
+        int skipped = uris.size() - finished;
+        if (skipped > 0) {
+            Logger.printInfo(() -> "CleanShare: " + skipped + " of " + uris.size() + " items shared without cleaning");
+            Utils.showToastLong("Location and camera data weren't removed from " + skipped + " of " + uris.size()
+                    + " items (too many to clean in time)");
+        }
     }
 
     private static Uri scrubContentUri(Context context, Uri uri, Map<Uri, Uri> scrubCache) {
@@ -283,12 +357,23 @@ public final class SharePrivacyHook {
         if (scrubCache != null && scrubCache.containsKey(uri)) {
             return scrubCache.get(uri);
         }
+        if (Boolean.TRUE.equals(CACHE_ONLY.get())) return uri;
         String auth = uri.getAuthority();
         if (auth != null && (auth.endsWith(".morphe.cleanshare") || auth.endsWith(".morphe.diagnostics"))) {
             return uri;
         }
         ContentResolver cr = context.getContentResolver();
         if (cr == null) return uri;
+        // Only JPEGs are cleaned: skip other types (RAW, videos, ...) without opening them.
+        try {
+            String type = cr.getType(uri);
+            if (type != null && !type.equalsIgnoreCase("image/jpeg") && !type.equalsIgnoreCase("image/jpg")
+                    && !type.equalsIgnoreCase("image/pjpeg")) {
+                if (scrubCache != null) scrubCache.put(uri, uri);
+                return uri;
+            }
+        } catch (Throwable ignored) {
+        }
         File cleanFile = null;
         boolean ok = false;
         try (InputStream raw = cr.openInputStream(uri)) {

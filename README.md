@@ -855,6 +855,10 @@ install it over your patched Photos. Settings are in Google Photos > Settings > 
   downloads them from Google Fonts when a story needs them, as MGP Patch does when they're missing.
 - The extension (`photos-extension/`, MGP Patch's `extensions/shared/library`) is built without
   shrinking, and MGP Patch's patch list and string check tools are left out.
+- *Share privacy & EXIF scrubber* no longer opens the shared photos on the main thread, which froze
+  the share sheet ("not responding") with many or large items: it cleans them on a background thread
+  for up to 2.5 seconds, skips types it doesn't clean (anything but JPEG, such as RAW and videos)
+  without opening them, and shares the rest uncleaned with a message saying how many.
 - *Remove share limit* and *Select all in albums* use the same Google Photos entry
   (`AppCompatibilities.GOOGLE_PHOTOS`).
 
