@@ -35,6 +35,7 @@ theme, DCIM and backup folder control and more) and a patch that
 - [Debug log](#debug-log)
 - [Google Photos patches (from MGP Patch)](#google-photos-patches-from-mgp-patch)
 - [Google Photos: Remove share limit](#google-photos-remove-share-limit)
+- [Google Photos: Select all in albums](#google-photos-select-all-in-albums)
 - [How the patches work together](#how-the-patches-work-together)
 - [Troubleshooting](#troubleshooting)
 - [Patches ported from Akshayykadam/Pixel-Camera](#patches-ported-from-akshayykadampixel-camera)
@@ -84,6 +85,7 @@ This repository's patches:
 | [Replace Camera Coach with focus button](#replace-camera-coach-with-focus-button) | Turns the Camera Coach button into an Auto / Near / Far focus button | Settings > General > Focus button instead of Camera Coach | No |
 | [Lock quick access controls open](#lock-quick-access-controls-open) | Keeps the Quick access panel open on the viewfinder | Settings > General > Keep quick access controls open | No |
 | [Voice control](#voice-control) | Tap the mic and say a command, recognised offline: shutter, record, zoom, focus, modes, sliders and any setting by name | Mic button on the viewfinder; Settings > General > Voice control | Yes (the mic button shows) |
+| [Select all in albums](#google-photos-select-all-in-albums) (Google Photos) | "Select all" in an album's ⋮ menu | Album > ⋮ > Select all | Yes |
 | [Remove share limit](#google-photos-remove-share-limit) (Google Photos) | Share more than 200 items from Google Photos to other apps | Nothing to set | Yes |
 | [Debug log](#debug-log) | Writes a troubleshooting file to Download/PixelCameraPatches | Settings > General > Debug log | No |
 | [Burst camera](#burst-camera) | A burst camera: hold the shutter for hundreds of photos | **Burst** in the mode bar; Settings > General > Burst camera | Yes |
@@ -853,7 +855,8 @@ install it over your patched Photos. Settings are in Google Photos > Settings > 
   downloads them from Google Fonts when a story needs them, as MGP Patch does when they're missing.
 - The extension (`photos-extension/`, MGP Patch's `extensions/shared/library`) is built without
   shrinking, and MGP Patch's patch list and string check tools are left out.
-- *Remove share limit* uses the same Google Photos entry (`AppCompatibilities.GOOGLE_PHOTOS`).
+- *Remove share limit* and *Select all in albums* use the same Google Photos entry
+  (`AppCompatibilities.GOOGLE_PHOTOS`).
 
 ## Google Photos: Remove share limit
 
@@ -882,6 +885,28 @@ method that shows the "selection_too_large_tag" dialog with its "is_share_by_lin
 finds that method by those strings and sets the share limit (the second getter's result, before the
 selection is counted) to the largest number. The separate check on the share request's size (256 KB)
 is left as it is, because passing more makes Android refuse the share.
+
+## Google Photos: Select all in albums
+
+Adds **Select all** to an album's ⋮ menu, under "Select photos". It starts selection mode and selects
+every photo and video in the album, ready to share, add to another album, download or delete.
+
+Things to know:
+
+- The selection fills in over a moment in big albums, while Photos loads the album's items.
+- Sharing more than 200 items needs [Remove share limit](#google-photos-remove-share-limit) too.
+- If an album screen can't select everything at once, the item starts selection mode like "Select
+  photos".
+
+#### How it works
+
+The album menu items are an enum (SAVE_PHOTOS, SELECT, PLAY_HIGHLIGHTS, ...). The patch adds an item
+after SELECT in the method that builds the menu, built with the same menu item builder and Photos' own
+"Select all" text (`photos_mapexplore_ui_select_all`, so it is translated). When it is tapped, the tap
+handler runs SELECT's handling (selection mode), then asks the selection helper that selects a whole
+collection (the one the map's "Select all" uses, recognised by its
+`...selection.ExtraCollectionPreselected` key, looked up optionally) to select the album's collection.
+Everything is found by strings and code shape rather than obfuscated names.
 
 ## Debug log
 
