@@ -38,4 +38,16 @@ object Constants {
 
     /** The same entry as the Google Photos patches from MGP Patch, so the app is listed once. */
     val COMPATIBILITY_GOOGLE_PHOTOS = app.morphe.patches.shared.compat.AppCompatibilities.GOOGLE_PHOTOS
+
+    val COMPATIBILITY_YOUTUBE = Compatibility(
+        name = "YouTube",
+        packageName = "com.google.android.youtube",
+        apkFileType = ApkFileType.APK,
+        appIconColor = 0xFF0033,
+        targets = listOf(
+            AppTarget(version = "21.47.483"),
+            // Hooks Android's MediaSession calls, which every version makes.
+            AppTarget(version = null, isExperimental = true),
+        ),
+    )
 }

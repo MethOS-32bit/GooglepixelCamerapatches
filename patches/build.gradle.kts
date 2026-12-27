@@ -124,44 +124,59 @@ fun androidJar(): File {
         ?: throw GradleException("No Android SDK platform 35 or newer in $sdk")
 }
 
-val compilePhotosExtension = tasks.register<JavaCompile>("compilePhotosExtension") {
-    source = fileTree(photosExtensionDir.dir("src/main/java"))
-    classpath = files(provider { androidJar() }) + photosExtensionClasspath
-    destinationDirectory.set(layout.buildDirectory.dir("photosExtension/classes"))
-    options.release.set(17)
-    options.compilerArgs.addAll(listOf("-Xlint:-options", "-nowarn"))
-    options.isWarnings = false
-}
+/**
+ * Builds an extension that uses the Android API directly: compiled against android.jar (see androidJar)
+ * and dexed with desugaring into extensions/<mpeName>.mpe.
+ */
+fun androidExtension(taskName: String, sourceDir: Directory, mpeName: String): TaskProvider<Task> {
+    val compile = tasks.register<JavaCompile>("compile$taskName") {
+        source = fileTree(sourceDir)
+        classpath = files(provider { androidJar() }) + photosExtensionClasspath
+        destinationDirectory.set(layout.buildDirectory.dir("${taskName}/classes"))
+        options.release.set(17)
+        options.compilerArgs.addAll(listOf("-Xlint:-options", "-nowarn"))
+        options.isWarnings = false
+    }
+    return tasks.register("dex$taskName") {
+        val classesDir = compile.flatMap { it.destinationDirectory }
+        val output = layout.buildDirectory.dir("generated/${taskName}Resources")
+        inputs.dir(classesDir)
+        outputs.dir(output)
 
-val dexPhotosExtension = tasks.register("dexPhotosExtension") {
-    val classesDir = compilePhotosExtension.flatMap { it.destinationDirectory }
-    val output = layout.buildDirectory.dir("generated/photosExtensionResources")
-    inputs.dir(classesDir)
-    outputs.dir(output)
-
-    doLast {
-        val dexDir = temporaryDir.apply { deleteRecursively(); mkdirs() }
-        val classFiles = classesDir.get().asFile.walk().filter { it.extension == "class" }.map { it.toPath() }.toList()
-        D8.run(
-            D8Command.builder()
-                .addProgramFiles(classFiles)
-                .addLibraryFiles(androidJar().toPath())
-                .addClasspathFiles(photosExtensionClasspath.files.map { it.toPath() })
-                .setMode(CompilationMode.RELEASE)
-                .setMinApiLevel(24)
-                .setOutput(dexDir.toPath(), OutputMode.DexIndexed)
-                .build()
-        )
-        val dexFiles = dexDir.listFiles().orEmpty().filter { it.extension == "dex" }
-        if (dexFiles.size != 1) throw GradleException("The Google Photos extension needs ${dexFiles.size} dex files")
-        val target = output.get().file("extensions/shared.mpe").asFile
-        target.parentFile.mkdirs()
-        dexFiles.single().copyTo(target, overwrite = true)
+        doLast {
+            val dexDir = temporaryDir.apply { deleteRecursively(); mkdirs() }
+            val classFiles = classesDir.get().asFile.walk().filter { it.extension == "class" }.map { it.toPath() }.toList()
+            D8.run(
+                D8Command.builder()
+                    .addProgramFiles(classFiles)
+                    .addLibraryFiles(androidJar().toPath())
+                    .addClasspathFiles(photosExtensionClasspath.files.map { it.toPath() })
+                    .setMode(CompilationMode.RELEASE)
+                    .setMinApiLevel(24)
+                    .setOutput(dexDir.toPath(), OutputMode.DexIndexed)
+                    .build()
+            )
+            val dexFiles = dexDir.listFiles().orEmpty().filter { it.extension == "dex" }
+            if (dexFiles.size != 1) throw GradleException("$taskName needs ${dexFiles.size} dex files")
+            val target = output.get().file("extensions/$mpeName.mpe").asFile
+            target.parentFile.mkdirs()
+            dexFiles.single().copyTo(target, overwrite = true)
+        }
     }
 }
 
+// Google Photos (from MGP Patch): extensions/shared.mpe, the name its patches load.
+val dexPhotosExtension = androidExtension("PhotosExtension", photosExtensionDir.dir("src/main/java"), "shared")
+// YouTube (youtube-extension/): extensions/youtube.mpe.
+val dexYouTubeExtension = androidExtension(
+    "YouTubeExtension",
+    rootProject.layout.projectDirectory.dir("youtube-extension/src/main/java"),
+    "youtube",
+)
+
 sourceSets["main"].resources.srcDir(dexExtension)
 sourceSets["main"].resources.srcDir(dexPhotosExtension)
+sourceSets["main"].resources.srcDir(dexYouTubeExtension)
 
 tasks {
     val patchesFile = jar.flatMap { it.archiveFile }
