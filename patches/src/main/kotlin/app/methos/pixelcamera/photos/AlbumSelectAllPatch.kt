@@ -253,6 +253,52 @@ val photosAlbumSelectAllPatch = bytecodePatch(
             it.name == "a" && it.parameterTypes.isEmpty() && it.returnType == "Ljava/lang/Object;"
         }
 
+        // The grid's own collection, as Photos' "select this day" uses it: a binder object whose field
+        // holds the grid's collection, read right before the key's (collection, options, account)
+        // constructor. The menu's album collection can be a partial list (it selected only 15 items).
+        val gridField = run {
+            val fullCtor = "$keyType-><init>($collectionType"
+            var found: com.android.tools.smali.dexlib2.iface.reference.FieldReference? = null
+            classDefForEach { classDef ->
+                if (found != null || classDef.type.startsWith("Lapp/") || classDef.type == keyType) return@classDefForEach
+                classDef.methods.forEach { m ->
+                    if (found != null) return@forEach
+                    val code = m.instructionList() ?: return@forEach
+                    val ctorAt = code.indexOfFirst {
+                        val r = it.methodRef()
+                        r != null && r.definingClass == keyType && r.name == "<init>" && r.parameterTypes.size == 3 &&
+                            r.parameterTypes[0].toString() == collectionType
+                    }
+                    if (ctorAt < 0) return@forEach
+                    found = (ctorAt downTo 0).map { code[it] }.firstOrNull {
+                        it.opcode == Opcode.IGET_OBJECT && it.fieldRef()?.type == collectionType &&
+                            it.fieldRef()?.definingClass != keyType && it.fieldRef()?.definingClass != classDef.type
+                    }?.fieldRef()
+                }
+            }
+            found
+        }
+        val gridSmali = if (gridField == null) "" else """
+                iget-object v1, p0, ${host.type}->${binderField.name}:${binderField.type}
+                const-class v2, ${gridField.definingClass}
+                const/4 v3, 0x0
+                invoke-virtual {v1, v2, v3}, ${optionalLookup.ref(binderField.type)}
+                move-result-object v1
+                invoke-virtual {v1}, ${lazyGet.ref(lazyType)}
+                move-result-object v1
+                instance-of v2, v1, Lj${'$'}/util/Optional;
+                if-eqz v2, :menu_collection
+                check-cast v1, Lj${'$'}/util/Optional;
+                invoke-virtual {v1}, Lj${'$'}/util/Optional;->isPresent()Z
+                move-result v2
+                if-eqz v2, :menu_collection
+                invoke-virtual {v1}, Lj${'$'}/util/Optional;->get()Ljava/lang/Object;
+                move-result-object v1
+                check-cast v1, ${gridField.definingClass}
+                iget-object v1, v1, ${gridField.definingClass}->${gridField.name}:${gridField.type}
+                if-nez v1, :have_collection
+                :menu_collection
+        """
         val stateRef = "${host.type}->${stateGetter.sig()}"
         host.addMethod(
             name = "morpheSelectAll",
@@ -279,6 +325,7 @@ val photosAlbumSelectAllPatch = bytecodePatch(
                 invoke-virtual {v0}, Lj${'$'}/util/Optional;->get()Ljava/lang/Object;
                 move-result-object v0
                 check-cast v0, ${helper.type}
+                $gridSmali
                 invoke-direct {p0}, $stateRef
                 move-result-object v1
                 if-eqz v1, :done
@@ -286,13 +333,16 @@ val photosAlbumSelectAllPatch = bytecodePatch(
                 if-eqz v1, :done
                 iget-object v1, v1, $collectionField
                 if-eqz v1, :done
+                :have_collection
                 invoke-direct {p0}, ${host.type}->${accountGetter.sig()}
                 move-result-object v2
                 invoke-interface {v2}, $accountRef
                 move-result v2
                 new-instance v3, $keyType
                 invoke-direct {v3, v1, v2}, ${keyCtor.ref(keyType)}
-                const/4 v1, 0x1
+                # false, as Photos' own "select this day" passes: the loaded items are added to the
+                # visible selection (ticks and count), not only to the collection's preselection.
+                const/4 v1, 0x0
                 invoke-virtual {v0, v3, v1}, ${selectCollection.ref(helper.type)}
                 :done
                 return-void
