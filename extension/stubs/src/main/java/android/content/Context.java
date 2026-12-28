@@ -17,4 +17,5 @@ public abstract class Context {
     public int checkSelfPermission(String permission) { throw new RuntimeException(); }
     public static final String CAMERA_SERVICE = "camera";
     public java.io.File getDataDir() { throw new RuntimeException(); }
+    public Context createDeviceProtectedStorageContext() { throw new RuntimeException(); }
 }
