@@ -1095,6 +1095,14 @@ Release versions are `<major>.<minor>.<build number>`. Major and minor come from
 `gradle.properties`; bump them there to start a new series. Pushes that only change Markdown files
 are not built.
 
+### Pixel 10 12 MP saving fix switch
+
+*Pixel 10 Photo Saving Fix* (from Akshayykadam's patches) turns off four camera features so 12 MP photos
+save on Pixel 10: Flare removal (ceftazidime), Eclipse exposure, decepticon and milk. With them off,
+50 MP shots can crash the camera ("non-null image was already set for frame"). The patch now adds
+**Settings > General > Pixel 10 12 MP saving fix** (on by default): turn it off to leave those four
+features as Google set them, then restart the camera.
+
 ## License
 
 GPLv3. See [LICENSE](LICENSE).
