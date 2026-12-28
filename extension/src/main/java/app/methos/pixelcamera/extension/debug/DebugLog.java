@@ -212,6 +212,7 @@ public final class DebugLog {
                     while ((text = lines.readLine()) != null) {
                         batch.append(text).append('\n');
                         if (!lines.ready() || batch.length() > 64 * 1024) {
+                            installCrashHandler();
                             write(batch.toString());
                             batch.setLength(0);
                             if (out == null) break;
@@ -228,9 +229,13 @@ public final class DebugLog {
         line("\n==== Live log (logcat for this process) ====");
     }
 
-    private static void installCrashHandler() {
+    /** Ours; the camera app installs its own handler later, so ours is put back on top when replaced. */
+    private static Thread.UncaughtExceptionHandler crashHandler;
+
+    private static synchronized void installCrashHandler() {
         final Thread.UncaughtExceptionHandler previous = Thread.getDefaultUncaughtExceptionHandler();
-        Thread.setDefaultUncaughtExceptionHandler(new Thread.UncaughtExceptionHandler() {
+        if (previous != null && previous == crashHandler) return;
+        crashHandler = new Thread.UncaughtExceptionHandler() {
             @Override
             public void uncaughtException(Thread thread, Throwable error) {
                 try {
@@ -239,7 +244,8 @@ public final class DebugLog {
                 }
                 if (previous != null) previous.uncaughtException(thread, error);
             }
-        });
+        };
+        Thread.setDefaultUncaughtExceptionHandler(crashHandler);
     }
 
     // endregion
