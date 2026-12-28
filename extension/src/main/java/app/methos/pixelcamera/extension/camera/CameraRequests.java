@@ -135,6 +135,9 @@ public final class CameraRequests {
 
     /** Called for every new preview/recording request, also those re-issued by a feature. */
     public static void repeatingRequestSet(CaptureRequest request) {
+        if (app.methos.pixelcamera.extension.zoom.AutoResolution.enabled()) {
+            app.methos.pixelcamera.extension.zoom.AutoResolution.check();
+        }
         if (FocusReadout.enabled()) {
             try {
                 FocusReadout.onRepeatingRequest(request);

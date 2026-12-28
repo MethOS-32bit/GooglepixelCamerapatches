@@ -1095,6 +1095,13 @@ Release versions are `<major>.<minor>.<build number>`. Major and minor come from
 `gradle.properties`; bump them there to start a new series. Pushes that only change Markdown files
 are not built.
 
+### 12 MP when zoomed in
+
+With 50 MP selected, zooming to 5× or more (the telephoto camera, where 50 MP shots can fail on
+Pixel 10 Pro XL) switches the camera's resolution to 12 MP, and zooming back below 4.5× switches it
+back to 50 MP; a short message says so. Picking 50 MP yourself while zoomed in is kept until you zoom
+out. Settings > General > 12 MP when zoomed in turns it off.
+
 ### Fix 50 MP crash
 
 50 MP shots on Pixel 10 Pro XL crashed the camera: during the multi-frame capture a RAW stream
